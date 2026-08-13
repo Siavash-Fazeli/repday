@@ -1,0 +1,82 @@
+import { ScrollView, StyleSheet, View } from 'react-native';
+
+import { AppText } from '@/components/AppText';
+import { Surface } from '@/components/Surface';
+import { WorkoutEntry } from '@/types/domain';
+import { addDays, parseDateKey, toDateKey } from '@/utils/date';
+import { useAppTheme } from '@/theme/theme';
+
+function buildWeeks(year: number): (string | null)[][] {
+  const start = `${year}-01-01`;
+  const end = `${year}-12-31`;
+  const leading = (parseDateKey(start).getDay() + 6) % 7;
+  const flat: (string | null)[] = Array.from({ length: leading }, () => null);
+  for (let date = start; date <= end; date = addDays(date, 1)) flat.push(date);
+  while (flat.length % 7 !== 0) flat.push(null);
+  return Array.from({ length: flat.length / 7 }, (_, index) => flat.slice(index * 7, index * 7 + 7));
+}
+
+export function YearHeatmap({ entries, year }: { entries: WorkoutEntry[]; year: number }) {
+  const { colors, radius } = useAppTheme();
+  const active = new Set(entries.map((entry) => entry.date));
+  const weeks = buildWeeks(year);
+  const today = toDateKey(new Date());
+  return (
+    <Surface style={styles.surface}>
+      <View style={styles.header}>
+        <View>
+          <AppText variant="title">{year} consistency</AppText>
+          <AppText variant="caption" muted>Each marked square is one workout day.</AppText>
+        </View>
+        <View style={styles.legend}><View style={[styles.legendCell, { backgroundColor: colors.primary }]} /><AppText variant="caption" muted>Workout</AppText></View>
+      </View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.scroll}>
+        <View style={styles.dayLabels}>
+          {['M', '', 'W', '', 'F', '', 'S'].map((label, index) => <AppText key={index} variant="caption" muted style={styles.dayLabel}>{label}</AppText>)}
+        </View>
+        <View style={styles.weeks}>
+          {weeks.map((week, weekIndex) => (
+            <View key={weekIndex} style={styles.week}>
+              {week.map((date, dayIndex) => {
+                const trained = date ? active.has(date) : false;
+                const future = date ? date > today : false;
+                return (
+                  <View
+                    key={date ?? `${weekIndex}-${dayIndex}`}
+                    accessible={Boolean(date)}
+                    accessibilityLabel={date ? `${date}: ${trained ? 'workout' : 'no workout'}` : undefined}
+                    style={[
+                      styles.cell,
+                      {
+                        borderRadius: radius.sm / 2,
+                        backgroundColor: trained ? colors.primary : colors.surfaceMuted,
+                        opacity: future ? 0.45 : 1,
+                      },
+                      !date && { opacity: 0 },
+                    ]}
+                  >
+                    {trained ? <View style={styles.dot} /> : null}
+                  </View>
+                );
+              })}
+            </View>
+          ))}
+        </View>
+      </ScrollView>
+    </Surface>
+  );
+}
+
+const styles = StyleSheet.create({
+  surface: { padding: 14, gap: 14 },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 },
+  legend: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingTop: 4 },
+  legendCell: { width: 11, height: 11, borderRadius: 3 },
+  scroll: { paddingBottom: 3 },
+  dayLabels: { marginRight: 5 },
+  dayLabel: { width: 12, height: 13, marginBottom: 3, fontSize: 9, lineHeight: 12 },
+  weeks: { flexDirection: 'row', gap: 3 },
+  week: { gap: 3 },
+  cell: { width: 13, height: 13, alignItems: 'center', justifyContent: 'center' },
+  dot: { width: 3, height: 3, borderRadius: 2, backgroundColor: '#FFFFFF' },
+});

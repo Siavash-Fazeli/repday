@@ -5,6 +5,7 @@ import { AppText } from '@/components/AppText';
 import { Surface } from '@/components/Surface';
 import { BodyMeasurement } from '@/types/domain';
 import { useAppTheme } from '@/theme/theme';
+import { useI18n } from '@/i18n/I18nContext';
 
 interface TrendChartProps {
   title: string;
@@ -21,6 +22,7 @@ const PAD_BOTTOM = 28;
 
 export function TrendChart({ title, unit, measurements, value, width }: TrendChartProps) {
   const { colors } = useAppTheme();
+  const { locale, t } = useI18n();
   const data = measurements
     .map((measurement) => ({ date: measurement.date, value: value(measurement) }))
     .filter((point): point is { date: string; value: number } => point.value !== null)
@@ -47,7 +49,7 @@ export function TrendChart({ title, unit, measurements, value, width }: TrendCha
     <Surface style={styles.surface}>
       <View style={styles.titleRow}>
         <AppText variant="label">{title}</AppText>
-        <AppText variant="caption" muted>{data.length} point{data.length === 1 ? '' : 's'}</AppText>
+        <AppText variant="caption" muted>{t('points', { count: data.length })}</AppText>
       </View>
       <Svg width={width} height={CHART_HEIGHT} accessibilityLabel={`${title} trend chart`}>
         <Line x1={PAD_X} y1={PAD_TOP + plotHeight} x2={width - PAD_X} y2={PAD_TOP + plotHeight} stroke={colors.border} strokeWidth={1} />
@@ -55,8 +57,8 @@ export function TrendChart({ title, unit, measurements, value, width }: TrendCha
         {points.map((point) => <Circle key={`${point.date}-${point.value}`} cx={point.x} cy={point.y} r={4} fill={colors.primary} stroke={colors.surface} strokeWidth={2} />)}
         <SvgText x={PAD_X} y={CHART_HEIGHT - 7} fontSize="10" fill={colors.textMuted}>{data[0]?.date.slice(5)}</SvgText>
         <SvgText x={width - PAD_X} y={CHART_HEIGHT - 7} fontSize="10" textAnchor="end" fill={colors.textMuted}>{data.at(-1)?.date.slice(5)}</SvgText>
-        <SvgText x={width - PAD_X} y={PAD_TOP + 2} fontSize="10" textAnchor="end" fill={colors.textMuted}>{rawMax.toFixed(1)} {unit}</SvgText>
-        <SvgText x={width - PAD_X} y={PAD_TOP + plotHeight - 3} fontSize="10" textAnchor="end" fill={colors.textMuted}>{rawMin.toFixed(1)} {unit}</SvgText>
+        <SvgText x={width - PAD_X} y={PAD_TOP + 2} fontSize="10" textAnchor="end" fill={colors.textMuted}>{new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(rawMax)} {unit}</SvgText>
+        <SvgText x={width - PAD_X} y={PAD_TOP + plotHeight - 3} fontSize="10" textAnchor="end" fill={colors.textMuted}>{new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(rawMin)} {unit}</SvgText>
       </Svg>
     </Surface>
   );

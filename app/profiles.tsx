@@ -10,15 +10,17 @@ import { Surface } from '@/components/Surface';
 import { useProfiles } from '@/features/profiles/ProfileContext';
 import { MAX_PROFILES } from '@/features/profiles/profileValidation';
 import { useAppTheme } from '@/theme/theme';
+import { useI18n } from '@/i18n/I18nContext';
 
 export default function ProfilesScreen() {
   const { profiles, selectedProfile, selectProfile } = useProfiles();
   const { colors } = useAppTheme();
+  const { t } = useI18n();
   return (
     <Screen>
       <View style={styles.header}>
-        <AppText muted>{profiles.length} / {MAX_PROFILES} profiles</AppText>
-        <AppText variant="caption" muted>Workout and measurement history stays separate for every profile.</AppText>
+        <AppText muted>{profiles.length} / {MAX_PROFILES} {t('profiles')}</AppText>
+        <AppText variant="caption" muted>{t('separateHistory')}</AppText>
       </View>
       <Surface style={styles.list}>
         {profiles.map((profile, index) => {
@@ -40,7 +42,7 @@ export default function ProfilesScreen() {
               </View>
               <View style={styles.copy}>
                 <AppText variant="label">{profile.name}</AppText>
-                <AppText variant="caption" muted>{profile.weeklyGoal} day weekly goal</AppText>
+                <AppText variant="caption" muted>{t('weeklyGoalShort', { count: profile.weeklyGoal })}</AppText>
               </View>
               {selected ? <Ionicons name="checkmark-circle" size={24} color={colors.primary} /> : null}
             </Pressable>
@@ -48,7 +50,7 @@ export default function ProfilesScreen() {
         })}
       </Surface>
       <AppButton
-        label={profiles.length >= MAX_PROFILES ? 'Profile limit reached' : 'Create another profile'}
+        label={profiles.length >= MAX_PROFILES ? t('profileLimit') : t('createAnother')}
         variant="secondary"
         icon="person-add-outline"
         disabled={profiles.length >= MAX_PROFILES}

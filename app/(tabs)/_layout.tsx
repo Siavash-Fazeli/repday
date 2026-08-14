@@ -3,12 +3,14 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { Redirect, Tabs, router } from 'expo-router';
 
 import { useProfiles } from '@/features/profiles/ProfileContext';
+import { useI18n } from '@/i18n/I18nContext';
 import { useAppTheme } from '@/theme/theme';
 
 function SettingsButton() {
   const { colors } = useAppTheme();
+  const { t } = useI18n();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel="Open settings" hitSlop={10} onPress={() => router.push('/settings')} style={styles.settings}>
+    <Pressable accessibilityRole="button" accessibilityLabel={t('settings')} hitSlop={10} onPress={() => router.push('/settings')} style={styles.settings}>
       <Ionicons name="settings-outline" size={23} color={colors.text} />
     </Pressable>
   );
@@ -17,6 +19,7 @@ function SettingsButton() {
 export default function TabLayout() {
   const { loading, selectedProfile } = useProfiles();
   const { colors } = useAppTheme();
+  const { t } = useI18n();
   if (loading) return <View style={[styles.loading, { backgroundColor: colors.background }]}><ActivityIndicator color={colors.primary} /></View>;
   if (!selectedProfile) return <Redirect href="/onboarding" />;
   return (
@@ -32,9 +35,9 @@ export default function TabLayout() {
         sceneStyle: { backgroundColor: colors.background },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: 'Calendar', tabBarIcon: ({ color, size }) => <Ionicons name="calendar-outline" color={color} size={size} /> }} />
-      <Tabs.Screen name="progress" options={{ title: 'Progress', tabBarIcon: ({ color, size }) => <Ionicons name="stats-chart-outline" color={color} size={size} /> }} />
-      <Tabs.Screen name="body" options={{ title: 'Body', tabBarIcon: ({ color, size }) => <Ionicons name="body-outline" color={color} size={size} /> }} />
+      <Tabs.Screen name="index" options={{ title: t('calendar'), tabBarIcon: ({ color, size }) => <Ionicons name="calendar-outline" color={color} size={size} /> }} />
+      <Tabs.Screen name="progress" options={{ title: t('progress'), tabBarIcon: ({ color, size }) => <Ionicons name="stats-chart-outline" color={color} size={size} /> }} />
+      <Tabs.Screen name="body" options={{ title: t('body'), tabBarIcon: ({ color, size }) => <Ionicons name="body-outline" color={color} size={size} /> }} />
     </Tabs>
   );
 }

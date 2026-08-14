@@ -6,21 +6,23 @@ import { Screen } from '@/components/Screen';
 import { ProfileForm } from '@/features/profiles/ProfileForm';
 import { useProfiles } from '@/features/profiles/ProfileContext';
 import { MAX_PROFILES } from '@/features/profiles/profileValidation';
+import { useI18n } from '@/i18n/I18nContext';
 
 export default function ProfileFormScreen() {
   const { mode } = useLocalSearchParams<{ mode?: string }>();
   const { profiles, selectedProfile, createProfile, updateProfile, deleteProfile } = useProfiles();
   const editing = mode === 'edit';
+  const { t } = useI18n();
 
   const confirmDelete = () => {
     if (!selectedProfile) return;
     Alert.alert(
-      'Delete profile?',
-      `This permanently deletes ${selectedProfile.name} and all of their workout and body history. This is different from resetting history.`,
+      t('confirmDeleteProfile'),
+      t('irreversible'),
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: t('cancel'), style: 'cancel' },
         {
-          text: 'Delete profile',
+          text: t('delete'),
           style: 'destructive',
           onPress: () => void (async () => {
             await deleteProfile(selectedProfile.id);
@@ -33,7 +35,7 @@ export default function ProfileFormScreen() {
   };
 
   if (!editing && profiles.length >= MAX_PROFILES) {
-    return <Screen><AppButton label="Back" variant="secondary" onPress={() => router.back()} /></Screen>;
+    return <Screen><AppButton label={t('back')} variant="secondary" onPress={() => router.back()} /></Screen>;
   }
 
   return (
@@ -41,7 +43,7 @@ export default function ProfileFormScreen() {
       <Screen contentContainerStyle={styles.content}>
         <ProfileForm
           profile={editing ? selectedProfile : null}
-          submitLabel={editing ? 'Save changes' : 'Create profile'}
+          submitLabel={editing ? t('saveChanges') : t('createProfile')}
           onSubmit={async (input) => {
             if (editing && selectedProfile) await updateProfile(selectedProfile.id, input);
             else await createProfile(input);
@@ -49,7 +51,7 @@ export default function ProfileFormScreen() {
           }}
         />
         {editing && selectedProfile ? (
-          <AppButton label="Delete profile" variant="ghost" onPress={confirmDelete} style={styles.delete} />
+          <AppButton label={t('delete')} variant="ghost" onPress={confirmDelete} style={styles.delete} />
         ) : null}
       </Screen>
     </KeyboardAvoidingView>

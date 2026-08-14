@@ -15,6 +15,7 @@ import { useProfiles } from '@/features/profiles/ProfileContext';
 import { BodyMeasurementInput } from '@/types/domain';
 import { todayKey } from '@/utils/date';
 import { useAppTheme } from '@/theme/theme';
+import { useI18n } from '@/i18n/I18nContext';
 
 function numberOrNull(value: string): number | null {
   if (!value.trim()) return null;
@@ -27,6 +28,7 @@ export default function MeasurementFormScreen() {
   const repositories = useMemo(() => createRepositories(db), [db]);
   const { selectedProfile } = useProfiles();
   const { colors } = useAppTheme();
+  const { locale, t } = useI18n();
   const [date, setDate] = useState(todayKey());
   const [weight, setWeight] = useState('');
   const [waist, setWaist] = useState('');
@@ -41,7 +43,7 @@ export default function MeasurementFormScreen() {
     void (async () => {
       const measurement = await repositories.measurements.get(id);
       if (!measurement || measurement.profileId !== selectedProfile?.id) {
-        Alert.alert('Measurement not found', 'This measurement does not belong to the selected profile.', [{ text: 'Close', onPress: () => router.back() }]);
+        Alert.alert(t('error'), t('tryAgain'), [{ text: t('close'), onPress: () => router.back() }]);
         return;
       }
       setDate(measurement.date);
@@ -51,7 +53,7 @@ export default function MeasurementFormScreen() {
       setHips(measurement.hipsCm == null ? '' : String(measurement.hipsCm));
       setLoading(false);
     })();
-  }, [id, repositories, selectedProfile?.id]);
+  }, [id, repositories, selectedProfile?.id, t]);
 
   if (!selectedProfile) return null;
   const waistValue = numberOrNull(waist) ?? 0;
@@ -74,11 +76,11 @@ export default function MeasurementFormScreen() {
   };
 
   const save = async () => {
-    const nextErrors = validateMeasurement(input, selectedProfile.sex);
+    const nextErrors = validateMeasurement(input, selectedProfile.sex, t);
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
     if (estimate === null) {
-      Alert.alert('Check measurements', 'These measurements cannot produce a valid U.S. Navy body-fat estimate.');
+      Alert.alert(t('error'), t('tryAgain'));
       return;
     }
     setSaving(true);
@@ -87,7 +89,7 @@ export default function MeasurementFormScreen() {
       else await repositories.measurements.create(selectedProfile.id, input);
       router.back();
     } catch (error) {
-      Alert.alert('Could not save measurement', error instanceof Error ? error.message : 'Please try again.');
+      Alert.alert(t('error'), error instanceof Error ? error.message : t('tryAgain'));
     } finally {
       setSaving(false);
     }
@@ -95,9 +97,9 @@ export default function MeasurementFormScreen() {
 
   const confirmDelete = () => {
     if (!id) return;
-    Alert.alert('Delete measurement?', 'This historical measurement will be permanently removed.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: () => void (async () => { await repositories.measurements.remove(id); router.back(); })() },
+    Alert.alert(t('confirmDeleteMeasurement'), t('irreversible'), [
+      { text: t('cancel'), style: 'cancel' },
+      { text: t('delete'), style: 'destructive', onPress: () => void (async () => { await repositories.measurements.remove(id); router.back(); })() },
     ]);
   };
 
@@ -105,24 +107,24 @@ export default function MeasurementFormScreen() {
   return (
     <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Screen contentContainerStyle={styles.content}>
-        <AppText muted>Enter measurements in centimeters. Weight is optional; circumference values are required for the estimate.</AppText>
-        <FormField label="Date" value={date} onChangeText={setDate} placeholder="YYYY-MM-DD" error={errors.date} accessibilityHint="Local calendar date in year-month-day format" />
-        <FormField label="Weight" value={weight} onChangeText={setWeight} placeholder="Optional" keyboardType="decimal-pad" suffix="kg" error={errors.weightKg} />
-        <FormField label="Waist / abdomen" value={waist} onChangeText={setWaist} placeholder="85" keyboardType="decimal-pad" suffix="cm" error={errors.waistCm} />
-        <FormField label="Neck" value={neck} onChangeText={setNeck} placeholder="38" keyboardType="decimal-pad" suffix="cm" error={errors.neckCm} />
-        {selectedProfile.sex === 'FEMALE' ? <FormField label="Hips" value={hips} onChangeText={setHips} placeholder="95" keyboardType="decimal-pad" suffix="cm" error={errors.hipsCm} /> : null}
+        <AppText muted>{t('measurementHelp')}</AppText>
+        <FormField label={t('date')} value={date} onChangeText={setDate} placeholder="YYYY-MM-DD" error={errors.date} />
+        <FormField label={t('weight')} value={weight} onChangeText={setWeight} placeholder={t('optional')} keyboardType="decimal-pad" suffix="kg" error={errors.weightKg} />
+        <FormField label={t('waist')} value={waist} onChangeText={setWaist} placeholder="85" keyboardType="decimal-pad" suffix="cm" error={errors.waistCm} />
+        <FormField label={t('neck')} value={neck} onChangeText={setNeck} placeholder="38" keyboardType="decimal-pad" suffix="cm" error={errors.neckCm} />
+        {selectedProfile.sex === 'FEMALE' ? <FormField label={t('hips')} value={hips} onChangeText={setHips} placeholder="95" keyboardType="decimal-pad" suffix="cm" error={errors.hipsCm} /> : null}
 
         <Surface style={styles.estimate}>
           <View>
-            <AppText variant="caption" muted>Estimated Body Fat</AppText>
-            <AppText variant="heading" style={{ color: estimate === null ? colors.textMuted : colors.primary }}>{estimate === null ? '—' : `${estimate.toFixed(1)}%`}</AppText>
+            <AppText variant="caption" muted>{t('estimatedBodyFat')}</AppText>
+            <AppText variant="heading" style={{ color: estimate === null ? colors.textMuted : colors.primary }}>{estimate === null ? '—' : `${new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(estimate)}%`}</AppText>
           </View>
-          <AppText variant="caption" muted style={styles.estimateNote}>Uses the U.S. Navy circumference method and your profile height of {selectedProfile.heightCm} cm.</AppText>
+          <AppText variant="caption" muted style={styles.estimateNote}>{t('measurementMethod', { height: selectedProfile.heightCm })}</AppText>
         </Surface>
 
-        <AppButton label={id ? 'Save changes' : 'Add measurement'} onPress={() => void save()} loading={saving} />
-        {id ? <AppButton label="Delete measurement" variant="ghost" onPress={confirmDelete} /> : null}
-        <AppText variant="caption" muted style={styles.note}>Body fat percentage is an estimate based on body measurements. It is not a medical diagnosis.</AppText>
+        <AppButton label={id ? t('saveChanges') : t('addMeasurement')} onPress={() => void save()} loading={saving} />
+        {id ? <AppButton label={t('deleteMeasurement')} variant="ghost" onPress={confirmDelete} /> : null}
+        <AppText variant="caption" muted style={styles.note}>{t('bodyDisclaimer')}</AppText>
       </Screen>
     </KeyboardAvoidingView>
   );

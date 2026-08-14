@@ -1,18 +1,19 @@
 import { ProfileInput } from '@/types/domain';
+import { TranslationKey, translate } from '@/i18n/translations';
 
 export const MAX_PROFILES = 5;
 
 export type ProfileErrors = Partial<Record<keyof ProfileInput, string>>;
 
-export function validateProfile(input: ProfileInput): ProfileErrors {
+export function validateProfile(input: ProfileInput, t: (key: TranslationKey) => string = (key) => translate('en', key)): ProfileErrors {
   const errors: ProfileErrors = {};
-  if (!input.name.trim()) errors.name = 'Enter a name.';
-  if (input.name.trim().length > 40) errors.name = 'Use 40 characters or fewer.';
+  if (!input.name.trim()) errors.name = t('invalidName');
+  if (input.name.trim().length > 40) errors.name = t('invalidNameLong');
   if (!Number.isFinite(input.heightCm) || input.heightCm < 100 || input.heightCm > 250) {
-    errors.heightCm = 'Enter a height between 100 and 250 cm.';
+    errors.heightCm = t('invalidHeight');
   }
   if (!Number.isInteger(input.weeklyGoal) || input.weeklyGoal < 1 || input.weeklyGoal > 7) {
-    errors.weeklyGoal = 'Choose a goal between 1 and 7 days.';
+    errors.weeklyGoal = t('invalidGoal');
   }
   return errors;
 }

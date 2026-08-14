@@ -28,6 +28,9 @@ All data is stored on the device. RepDay has no backend, remote database, accoun
 - Workout-only, body-only, and full-history resets that keep the profile
 - Profile deletion with foreign-key cascading
 - System light/dark appearance, safe-area-aware navigation, haptics, labels, and touch targets
+- Device-language detection and an in-app language selector for 16 left-to-right languages
+- Gregorian date display in every supported language
+- In-app privacy, local-data deletion, and health-disclaimer information
 
 ## Project architecture
 
@@ -41,6 +44,7 @@ src/features/profiles/       Profile context, form, validation
 src/features/progress/       Statistics, goals, yearly heatmap
 src/features/settings/       Backup schema, validation, device I/O
 src/features/workouts/       Shared workout presentation
+src/i18n/                    Language detection, catalogs, and preferences
 src/theme/                   Light/dark tokens
 src/types/                   Domain models
 src/utils/                   Local calendar-date and ID utilities
@@ -104,3 +108,7 @@ Tests cover the male/female body-fat formula, invalid circumference inputs, work
 ## Body-fat estimate
 
 The calculation uses the U.S. Navy circumference method and converts the metric UI values to inches for the published equations. Male profiles use height, waist/abdomen, and neck. Female profiles also require hips. The result is clearly presented as an estimate, not a diagnosis.
+
+## Store release preparation
+
+The app includes an in-app Privacy & Data screen and links to the public [privacy policy](https://siavash-fazeli.github.io/repday-site/privacy/) and [support page](https://siavash-fazeli.github.io/repday-site/support/). GitHub Pages must be enabled for those URLs before a store build is submitted. Complete the App Store privacy, Google Play Data safety, and Google Play Health apps declarations listed in `docs/STORE_RELEASE_CHECKLIST.md`.

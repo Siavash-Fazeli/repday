@@ -3,12 +3,14 @@ import { StyleSheet, View } from 'react-native';
 
 import { WorkoutType } from '@/types/domain';
 import { useAppTheme } from '@/theme/theme';
+import { useI18n } from '@/i18n/I18nContext';
 
 export function WorkoutIcon({ type, size = 16 }: { type: WorkoutType; size?: number }) {
   const { colors } = useAppTheme();
+  const { t } = useI18n();
   if (type === 'STRENGTH_CARDIO') {
     return (
-      <View accessibilityLabel="Strength and cardio" style={styles.combined}>
+      <View accessibilityLabel={t('strengthCardio')} style={styles.combined}>
         <Ionicons name="barbell-outline" size={size} color={colors.strength} />
         <Ionicons name="heart-outline" size={size} color={colors.cardio} />
       </View>
@@ -16,7 +18,7 @@ export function WorkoutIcon({ type, size = 16 }: { type: WorkoutType; size?: num
   }
   return (
     <Ionicons
-      accessibilityLabel={type === 'STRENGTH' ? 'Strength' : 'Cardio'}
+      accessibilityLabel={type === 'STRENGTH' ? t('strength') : t('cardio')}
       name={type === 'STRENGTH' ? 'barbell-outline' : 'heart-outline'}
       size={size}
       color={type === 'STRENGTH' ? colors.strength : colors.cardio}

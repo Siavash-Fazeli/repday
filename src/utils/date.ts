@@ -114,16 +114,16 @@ export function calendarGrid(month: string): (string | null)[] {
   return cells;
 }
 
-export function formatDisplayDate(key: string, options?: Intl.DateTimeFormatOptions): string {
-  return new Intl.DateTimeFormat(undefined, options ?? {
+export function formatDisplayDate(key: string, options?: Intl.DateTimeFormatOptions, locale?: string): string {
+  return new Intl.DateTimeFormat(locale, { ...(options ?? {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
-  }).format(parseDateKey(key));
+  }), calendar: 'gregory' }).format(parseDateKey(key));
 }
 
-export function formatMonth(month: string): string {
-  return new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' }).format(
+export function formatMonth(month: string, locale?: string): string {
+  return new Intl.DateTimeFormat(locale, { calendar: 'gregory', month: 'long', year: 'numeric' }).format(
     parseDateKey(`${month}-01`),
   );
 }

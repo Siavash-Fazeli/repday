@@ -15,12 +15,14 @@ import { useProfiles } from '@/features/profiles/ProfileContext';
 import { BodyMeasurement } from '@/types/domain';
 import { formatDisplayDate } from '@/utils/date';
 import { useAppTheme } from '@/theme/theme';
+import { useI18n } from '@/i18n/I18nContext';
 
 export default function BodyScreen() {
   const db = useSQLiteContext();
   const repositories = useMemo(() => createRepositories(db), [db]);
   const { selectedProfile } = useProfiles();
   const { colors, radius } = useAppTheme();
+  const { locale, t } = useI18n();
   const { width } = useWindowDimensions();
   const [measurements, setMeasurements] = useState<BodyMeasurement[]>([]);
 
@@ -35,10 +37,10 @@ export default function BodyScreen() {
     <Screen contentContainerStyle={styles.content}>
       <View style={styles.header}>
         <View style={styles.headerCopy}>
-          <AppText variant="heading">Body progress</AppText>
-          <AppText muted>Measurements are saved as history, never overwritten.</AppText>
+          <AppText variant="heading">{t('bodyProgress')}</AppText>
+          <AppText muted>{t('historySaved')}</AppText>
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel="Add measurement" onPress={() => router.push('/measurement-form')} style={[styles.add, { backgroundColor: colors.primary, borderRadius: radius.pill }]}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('addMeasurement')} onPress={() => router.push('/measurement-form')} style={[styles.add, { backgroundColor: colors.primary, borderRadius: radius.pill }]}>
           <Ionicons name="add" size={26} color={colors.onPrimary} />
         </Pressable>
       </View>
@@ -46,52 +48,52 @@ export default function BodyScreen() {
       {latest ? (
         <Surface style={styles.latest}>
           <View>
-            <AppText variant="caption" muted>Latest estimate</AppText>
+            <AppText variant="caption" muted>{t('latestEstimate')}</AppText>
             <AppText variant="hero">{latest.estimatedBodyFatPercentage?.toFixed(1) ?? '—'}<AppText variant="title">%</AppText></AppText>
           </View>
           <View style={styles.latestSide}>
-            <AppText variant="label">Estimated Body Fat</AppText>
-            <AppText variant="caption" muted>{formatDisplayDate(latest.date)}</AppText>
+            <AppText variant="label">{t('estimatedBodyFat')}</AppText>
+            <AppText variant="caption" muted>{formatDisplayDate(latest.date, undefined, locale)}</AppText>
           </View>
         </Surface>
       ) : (
         <Surface>
-          <EmptyState icon="body-outline" title="No measurements yet" message="Add your first measurement to start tracking your progress." />
-          <AppButton label="Add first measurement" icon="add" onPress={() => router.push('/measurement-form')} />
+          <EmptyState icon="body-outline" title={t('noMeasurements')} message={t('noMeasurementsHelp')} />
+          <AppButton label={t('addFirstMeasurement')} icon="add" onPress={() => router.push('/measurement-form')} />
         </Surface>
       )}
 
       {measurements.length > 0 ? (
         <View style={styles.section}>
-          <AppText variant="title">Trends</AppText>
-          <TrendChart title="Weight" unit="kg" measurements={measurements} value={(item) => item.weightKg} width={chartWidth} />
-          <TrendChart title="Waist" unit="cm" measurements={measurements} value={(item) => item.waistCm} width={chartWidth} />
-          <TrendChart title="Estimated Body Fat" unit="%" measurements={measurements} value={(item) => item.estimatedBodyFatPercentage} width={chartWidth} />
-          {selectedProfile?.sex === 'FEMALE' ? <TrendChart title="Hips" unit="cm" measurements={measurements} value={(item) => item.hipsCm} width={chartWidth} /> : null}
+          <AppText variant="title">{t('trends')}</AppText>
+          <TrendChart title={t('weight')} unit="kg" measurements={measurements} value={(item) => item.weightKg} width={chartWidth} />
+          <TrendChart title={t('waist')} unit="cm" measurements={measurements} value={(item) => item.waistCm} width={chartWidth} />
+          <TrendChart title={t('estimatedBodyFat')} unit="%" measurements={measurements} value={(item) => item.estimatedBodyFatPercentage} width={chartWidth} />
+          {selectedProfile?.sex === 'FEMALE' ? <TrendChart title={t('hips')} unit="cm" measurements={measurements} value={(item) => item.hipsCm} width={chartWidth} /> : null}
         </View>
       ) : null}
 
       {measurements.length > 0 ? (
         <View style={styles.section}>
-          <AppText variant="title">History</AppText>
+          <AppText variant="title">{t('history')}</AppText>
           {measurements.map((measurement) => (
             <Pressable key={measurement.id} accessibilityRole="button" accessibilityLabel={`Edit measurement from ${measurement.date}`} onPress={() => router.push({ pathname: '/measurement-form', params: { id: measurement.id } })}>
               <Surface style={styles.history}>
                 <View style={styles.historyTop}>
-                  <AppText variant="label">{formatDisplayDate(measurement.date)}</AppText>
+                  <AppText variant="label">{formatDisplayDate(measurement.date, undefined, locale)}</AppText>
                   <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
                 </View>
                 <View style={styles.historyMetrics}>
-                  {measurement.weightKg != null ? <AppText muted>Weight <AppText variant="label">{measurement.weightKg.toFixed(1)} kg</AppText></AppText> : null}
-                  <AppText muted>Waist <AppText variant="label">{measurement.waistCm.toFixed(1)} cm</AppText></AppText>
-                  <AppText muted>Estimated Body Fat <AppText variant="label">{measurement.estimatedBodyFatPercentage?.toFixed(1) ?? '—'}%</AppText></AppText>
+                  {measurement.weightKg != null ? <AppText muted>{t('weight')} <AppText variant="label">{new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(measurement.weightKg)} kg</AppText></AppText> : null}
+                  <AppText muted>{t('waist')} <AppText variant="label">{new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(measurement.waistCm)} cm</AppText></AppText>
+                  <AppText muted>{t('estimatedBodyFat')} <AppText variant="label">{measurement.estimatedBodyFatPercentage == null ? '—' : new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(measurement.estimatedBodyFatPercentage)}%</AppText></AppText>
                 </View>
               </Surface>
             </Pressable>
           ))}
         </View>
       ) : null}
-      <AppText variant="caption" muted style={styles.note}>Body fat percentage is an estimate based on body measurements, not a medical diagnosis.</AppText>
+      <AppText variant="caption" muted style={styles.note}>{t('bodyDisclaimer')}</AppText>
     </Screen>
   );
 }

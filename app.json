@@ -4,17 +4,24 @@
     "slug": "repday",
     "version": "1.0.0",
     "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "splash": {
+      "image": "./assets/launch-splash.png",
+      "resizeMode": "cover",
+      "backgroundColor": "#000000"
+    },
     "scheme": "repday",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.repday.app"
+      "bundleIdentifier": "com.fazelistudio.repday"
     },
     "android": {
-      "package": "com.repday.app",
+      "package": "com.fazelistudio.repday",
       "adaptiveIcon": {
-        "backgroundColor": "#F2F7F4"
+        "foregroundImage": "./assets/icon.png",
+        "backgroundColor": "#071735"
       },
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false
@@ -22,7 +29,16 @@
     "plugins": [
       "expo-router",
       "expo-sqlite",
-      "expo-document-picker"
+      "expo-document-picker",
+      [
+        "expo-localization",
+        {
+          "supportedLocales": {
+            "ios": ["en", "zh", "hi", "es", "fr", "bn", "pt", "ru", "id", "de", "ja", "tr", "vi", "ko", "it", "pl"],
+            "android": ["en", "zh", "hi", "es", "fr", "bn", "pt", "ru", "id", "de", "ja", "tr", "vi", "ko", "it", "pl"]
+          }
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

@@ -6,10 +6,12 @@ import { Screen } from '@/components/Screen';
 import { ProfileForm } from '@/features/profiles/ProfileForm';
 import { useProfiles } from '@/features/profiles/ProfileContext';
 import { useAppTheme } from '@/theme/theme';
+import { useI18n } from '@/i18n/I18nContext';
 
 export default function OnboardingScreen() {
   const { createProfile } = useProfiles();
   const { colors } = useAppTheme();
+  const { t } = useI18n();
   return (
     <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Screen contentContainerStyle={styles.content}>
@@ -18,16 +20,16 @@ export default function OnboardingScreen() {
             <AppText variant="title" style={{ color: colors.onPrimary }}>R</AppText>
           </View>
           <AppText variant="hero">RepDay</AppText>
-          <AppText muted style={styles.center}>Build consistency, one workout day at a time.</AppText>
+          <AppText muted style={styles.center}>{t('buildConsistency')}</AppText>
         </View>
         <ProfileForm
-          submitLabel="Create profile"
+          submitLabel={t('createProfile')}
           onSubmit={async (input) => {
             await createProfile(input);
             router.replace('/(tabs)');
           }}
         />
-        <AppText variant="caption" muted style={styles.privacy}>Your data stays on this device unless you export a backup.</AppText>
+        <AppText variant="caption" muted style={styles.privacy}>{t('privateCopy')}</AppText>
       </Screen>
     </KeyboardAvoidingView>
   );

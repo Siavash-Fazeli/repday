@@ -1,38 +1,69 @@
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
 import { Surface } from '@/components/Surface';
 import { WorkoutEntry } from '@/types/domain';
-import { addDays, parseDateKey, toDateKey } from '@/utils/date';
+import { toDateKey } from '@/utils/date';
 import { useAppTheme } from '@/theme/theme';
-
-function buildWeeks(year: number): (string | null)[][] {
-  const start = `${year}-01-01`;
-  const end = `${year}-12-31`;
-  const leading = (parseDateKey(start).getDay() + 6) % 7;
-  const flat: (string | null)[] = Array.from({ length: leading }, () => null);
-  for (let date = start; date <= end; date = addDays(date, 1)) flat.push(date);
-  while (flat.length % 7 !== 0) flat.push(null);
-  return Array.from({ length: flat.length / 7 }, (_, index) => flat.slice(index * 7, index * 7 + 7));
-}
+import { useI18n } from '@/i18n/I18nContext';
+import {
+  buildHeatmapWeeks,
+  calculateHeatmapScrollOffset,
+  findHeatmapFocusWeek,
+  heatmapWeekdayLabels,
+} from './yearHeatmapModel';
 
 export function YearHeatmap({ entries, year }: { entries: WorkoutEntry[]; year: number }) {
   const { colors, radius } = useAppTheme();
+  const { locale, t } = useI18n();
   const active = new Set(entries.map((entry) => entry.date));
-  const weeks = buildWeeks(year);
+  const weeks = buildHeatmapWeeks(year);
   const today = toDateKey(new Date());
+  const focusWeekIndex = findHeatmapFocusWeek(weeks, entries, today);
+  const weekdayLabels = useMemo(() => heatmapWeekdayLabels(locale), [locale]);
+  const scrollRef = useRef<ScrollView>(null);
+  const viewportWidth = useRef(0);
+  const contentWidth = useRef(0);
+  const didInitialScroll = useRef(false);
+  const scrollToFocus = useCallback(() => {
+    if (didInitialScroll.current || viewportWidth.current <= 0 || contentWidth.current <= 0) return;
+    const x = calculateHeatmapScrollOffset(focusWeekIndex, viewportWidth.current, contentWidth.current);
+    scrollRef.current?.scrollTo({ x, animated: false });
+    didInitialScroll.current = true;
+  }, [focusWeekIndex]);
+
+  useEffect(() => {
+    didInitialScroll.current = false;
+    scrollToFocus();
+  }, [focusWeekIndex, scrollToFocus]);
+
   return (
     <Surface style={styles.surface}>
       <View style={styles.header}>
         <View>
-          <AppText variant="title">{year} consistency</AppText>
-          <AppText variant="caption" muted>Each marked square is one workout day.</AppText>
+          <AppText variant="title">{t('consistency', { year })}</AppText>
+          <AppText variant="caption" muted>{t('squareHelp')}</AppText>
         </View>
-        <View style={styles.legend}><View style={[styles.legendCell, { backgroundColor: colors.primary }]} /><AppText variant="caption" muted>Workout</AppText></View>
+        <View style={styles.legend}><View style={[styles.legendCell, { backgroundColor: colors.primary }]} /><AppText variant="caption" muted>{t('workout')}</AppText></View>
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.scroll}>
+      <ScrollView
+        ref={scrollRef}
+        horizontal
+        directionalLockEnabled
+        showsHorizontalScrollIndicator
+        contentContainerStyle={styles.scroll}
+        onLayout={(event) => {
+          viewportWidth.current = event.nativeEvent.layout.width;
+          scrollToFocus();
+        }}
+        onContentSizeChange={(width) => {
+          contentWidth.current = width;
+          scrollToFocus();
+        }}
+      >
         <View style={styles.dayLabels}>
-          {['M', '', 'W', '', 'F', '', 'S'].map((label, index) => <AppText key={index} variant="caption" muted style={styles.dayLabel}>{label}</AppText>)}
+          {weekdayLabels.map((label, index) => <AppText key={`${index}-${label}`} variant="caption" muted numberOfLines={1} style={styles.dayLabel}>{label}</AppText>)}
         </View>
         <View style={styles.weeks}>
           {weeks.map((week, weekIndex) => (
@@ -44,7 +75,7 @@ export function YearHeatmap({ entries, year }: { entries: WorkoutEntry[]; year: 
                   <View
                     key={date ?? `${weekIndex}-${dayIndex}`}
                     accessible={Boolean(date)}
-                    accessibilityLabel={date ? `${date}: ${trained ? 'workout' : 'no workout'}` : undefined}
+                    accessibilityLabel={date ? `${date}: ${trained ? t('workout') : t('noWorkout')}` : undefined}
                     style={[
                       styles.cell,
                       {
@@ -73,8 +104,8 @@ const styles = StyleSheet.create({
   legend: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingTop: 4 },
   legendCell: { width: 11, height: 11, borderRadius: 3 },
   scroll: { paddingBottom: 3 },
-  dayLabels: { marginRight: 5 },
-  dayLabel: { width: 12, height: 13, marginBottom: 3, fontSize: 9, lineHeight: 12 },
+  dayLabels: { width: 34, paddingRight: 5 },
+  dayLabel: { height: 13, marginBottom: 3, fontSize: 9, lineHeight: 12 },
   weeks: { flexDirection: 'row', gap: 3 },
   week: { gap: 3 },
   cell: { width: 13, height: 13, alignItems: 'center', justifyContent: 'center' },

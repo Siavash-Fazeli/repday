@@ -5,12 +5,7 @@ import { WorkoutIcon } from '@/features/workouts/WorkoutIcon';
 import { WorkoutType } from '@/types/domain';
 import { formatDisplayDate } from '@/utils/date';
 import { useAppTheme } from '@/theme/theme';
-
-const OPTIONS: { type: WorkoutType; label: string }[] = [
-  { type: 'STRENGTH', label: 'Strength' },
-  { type: 'CARDIO', label: 'Cardio' },
-  { type: 'STRENGTH_CARDIO', label: 'Strength + Cardio' },
-];
+import { useI18n } from '@/i18n/I18nContext';
 
 interface WorkoutPickerProps {
   date: string | null;
@@ -21,15 +16,21 @@ interface WorkoutPickerProps {
 
 export function WorkoutPicker({ date, selected, onClose, onSelect }: WorkoutPickerProps) {
   const { colors, radius } = useAppTheme();
+  const { locale, t } = useI18n();
+  const options: { type: WorkoutType; label: string }[] = [
+    { type: 'STRENGTH', label: t('strength') },
+    { type: 'CARDIO', label: t('cardio') },
+    { type: 'STRENGTH_CARDIO', label: t('strengthCardio') },
+  ];
   return (
     <Modal visible={date !== null} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Close workout picker" onPress={onClose} style={[styles.backdrop, { backgroundColor: colors.overlay }]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t('closeWorkoutPicker')} onPress={onClose} style={[styles.backdrop, { backgroundColor: colors.overlay }]}>
         <Pressable onPress={(event) => event.stopPropagation()} style={[styles.sheet, { backgroundColor: colors.surface, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg }]}>
           <View style={[styles.handle, { backgroundColor: colors.border }]} />
-          <AppText variant="title">What did you do?</AppText>
-          {date ? <AppText muted>{formatDisplayDate(date, { weekday: 'long', day: 'numeric', month: 'long' })}</AppText> : null}
+          <AppText variant="title">{t('whatDidYouDo')}</AppText>
+          {date ? <AppText muted>{formatDisplayDate(date, { weekday: 'long', day: 'numeric', month: 'long' }, locale)}</AppText> : null}
           <View style={styles.options}>
-            {OPTIONS.map((option) => {
+            {options.map((option) => {
               const active = option.type === selected;
               return (
                 <Pressable
@@ -49,13 +50,13 @@ export function WorkoutPicker({ date, selected, onClose, onSelect }: WorkoutPick
                 >
                   <View style={[styles.optionIcon, { backgroundColor: colors.surface }]}><WorkoutIcon type={option.type} size={22} /></View>
                   <AppText variant="label" style={styles.optionCopy}>{option.label}</AppText>
-                  {active ? <AppText variant="caption" style={{ color: colors.primary }}>Selected</AppText> : null}
+                  {active ? <AppText variant="caption" style={{ color: colors.primary }}>{t('selected')}</AppText> : null}
                 </Pressable>
               );
             })}
             {selected ? (
               <Pressable accessibilityRole="button" onPress={() => onSelect(null)} style={styles.clear}>
-                <AppText variant="label" style={{ color: colors.danger }}>Clear workout</AppText>
+                <AppText variant="label" style={{ color: colors.danger }}>{t('clearWorkout')}</AppText>
               </Pressable>
             ) : null}
           </View>

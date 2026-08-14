@@ -7,6 +7,7 @@ import { FormField } from '@/components/FormField';
 import { Profile, ProfileInput, Sex } from '@/types/domain';
 import { useAppTheme } from '@/theme/theme';
 import { ProfileErrors, validateProfile } from './profileValidation';
+import { useI18n } from '@/i18n/I18nContext';
 
 interface ProfileFormProps {
   profile?: Profile | null;
@@ -16,6 +17,7 @@ interface ProfileFormProps {
 
 export function ProfileForm({ profile, submitLabel, onSubmit }: ProfileFormProps) {
   const { colors, radius } = useAppTheme();
+  const { t } = useI18n();
   const [name, setName] = useState(profile?.name ?? '');
   const [sex, setSex] = useState<Sex>(profile?.sex ?? 'MALE');
   const [height, setHeight] = useState(profile ? String(profile.heightCm) : '');
@@ -30,7 +32,7 @@ export function ProfileForm({ profile, submitLabel, onSubmit }: ProfileFormProps
   }), [height, name, sex, weeklyGoal]);
 
   const submit = async () => {
-    const nextErrors = validateProfile(input);
+    const nextErrors = validateProfile(input, t);
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
     setSaving(true);
@@ -44,16 +46,16 @@ export function ProfileForm({ profile, submitLabel, onSubmit }: ProfileFormProps
   return (
     <View style={styles.form}>
       <FormField
-        label="Name"
+        label={t('name')}
         value={name}
         onChangeText={setName}
-        placeholder="Your name"
+        placeholder={t('yourName')}
         error={errors.name}
         autoFocus={!profile}
       />
 
       <View style={styles.group}>
-        <AppText variant="label">Sex</AppText>
+        <AppText variant="label">{t('sex')}</AppText>
         <View style={[styles.segment, { backgroundColor: colors.surfaceMuted, borderRadius: radius.md }]}>
           {(['MALE', 'FEMALE'] as const).map((option) => {
             const selected = sex === option;
@@ -69,7 +71,7 @@ export function ProfileForm({ profile, submitLabel, onSubmit }: ProfileFormProps
                 ]}
               >
                 <AppText variant="label" style={{ color: selected ? colors.primary : colors.textMuted }}>
-                  {option === 'MALE' ? 'Male' : 'Female'}
+                  {option === 'MALE' ? t('male') : t('female')}
                 </AppText>
               </Pressable>
             );
@@ -78,7 +80,7 @@ export function ProfileForm({ profile, submitLabel, onSubmit }: ProfileFormProps
       </View>
 
       <FormField
-        label="Height"
+        label={t('height')}
         value={height}
         onChangeText={setHeight}
         placeholder="175"
@@ -88,8 +90,8 @@ export function ProfileForm({ profile, submitLabel, onSubmit }: ProfileFormProps
       />
 
       <View style={styles.group}>
-        <AppText variant="label">Weekly workout goal</AppText>
-        <AppText variant="caption" muted>How many days would you like to train each week?</AppText>
+        <AppText variant="label">{t('weeklyGoal')}</AppText>
+        <AppText variant="caption" muted>{t('weeklyGoalHelp')}</AppText>
         <View style={styles.goalRow}>
           {Array.from({ length: 7 }, (_, index) => index + 1).map((goal) => {
             const selected = weeklyGoal === goal;
@@ -97,7 +99,7 @@ export function ProfileForm({ profile, submitLabel, onSubmit }: ProfileFormProps
               <Pressable
                 key={goal}
                 accessibilityRole="radio"
-                accessibilityLabel={`${goal} workout days per week`}
+                accessibilityLabel={t('weeklyGoalShort', { count: goal })}
                 accessibilityState={{ selected }}
                 onPress={() => setWeeklyGoal(goal)}
                 style={[

@@ -14,13 +14,15 @@ import { calculateMonthStats, calculateWeekStats, calculateYearStats, PeriodStat
 import { YearHeatmap } from '@/features/progress/YearHeatmap';
 import { WorkoutEntry } from '@/types/domain';
 import { startOfWeekKey, startOfYearKey, todayKey } from '@/utils/date';
+import { useI18n } from '@/i18n/I18nContext';
 
 function Counts({ stats }: { stats: PeriodStats }) {
+  const { t } = useI18n();
   return (
     <View style={styles.counts}>
-      <View style={styles.metric}><AppText variant="heading">{stats.workoutDays}</AppText><AppText variant="caption" muted>Workout days</AppText></View>
-      <View style={styles.metric}><AppText variant="title">{stats.strengthDays}</AppText><AppText variant="caption" muted>Strength</AppText></View>
-      <View style={styles.metric}><AppText variant="title">{stats.cardioDays}</AppText><AppText variant="caption" muted>Cardio</AppText></View>
+      <View style={styles.metric}><AppText variant="heading">{stats.workoutDays}</AppText><AppText variant="caption" muted>{t('workoutDays')}</AppText></View>
+      <View style={styles.metric}><AppText variant="title">{stats.strengthDays}</AppText><AppText variant="caption" muted>{t('strength')}</AppText></View>
+      <View style={styles.metric}><AppText variant="title">{stats.cardioDays}</AppText><AppText variant="caption" muted>{t('cardio')}</AppText></View>
     </View>
   );
 }
@@ -33,6 +35,7 @@ export default function ProgressScreen() {
   const db = useSQLiteContext();
   const repositories = useMemo(() => createRepositories(db), [db]);
   const { selectedProfile } = useProfiles();
+  const { locale, t } = useI18n();
   const [entries, setEntries] = useState<WorkoutEntry[]>([]);
   const today = todayKey();
   const year = Number(today.slice(0, 4));
@@ -51,37 +54,37 @@ export default function ProgressScreen() {
 
   return (
     <Screen contentContainerStyle={styles.content}>
-      {entries.length === 0 ? <EmptyState icon="stats-chart-outline" title="Your progress starts here" message="Start marking workout days to see your consistency build." /> : null}
+      {entries.length === 0 ? <EmptyState icon="stats-chart-outline" title={t('progressStarts')} message={t('progressStartsHelp')} /> : null}
 
       <View style={styles.section}>
-        <AppText variant="title">This Week</AppText>
+        <AppText variant="title">{t('thisWeek')}</AppText>
         <Surface style={styles.card}>
           <Counts stats={week} />
-          <GoalBar percentage={week.goalPercentage} label={`${week.workoutDays} of ${week.goal} day goal`} />
+          <GoalBar percentage={week.goalPercentage} label={t('dayGoal', { count: week.workoutDays, goal: week.goal })} />
         </Surface>
       </View>
 
       <View style={styles.section}>
-        <AppText variant="title">This Month</AppText>
+        <AppText variant="title">{t('thisMonth')}</AppText>
         <Surface style={styles.card}>
           <Counts stats={month} />
-          <GoalBar percentage={month.goalPercentage} label={`${month.workoutDays} of ${month.goal} prorated goal`} />
-          <ExtraMetric label="Average workouts per week" value={month.averagePerWeek.toFixed(1)} />
+          <GoalBar percentage={month.goalPercentage} label={t('proratedGoal', { count: month.workoutDays, goal: month.goal })} />
+          <ExtraMetric label={t('averageWeek')} value={new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(month.averagePerWeek)} />
         </Surface>
       </View>
 
       <View style={styles.section}>
-        <AppText variant="title">This Year</AppText>
+        <AppText variant="title">{t('thisYear')}</AppText>
         <Surface style={styles.card}>
           <Counts stats={yearStats} />
-          <GoalBar percentage={yearStats.goalPercentage} label={`${yearStats.workoutDays} of ${yearStats.goal} prorated goal`} />
-          <ExtraMetric label="Average workouts per week" value={yearStats.averagePerWeek.toFixed(1)} />
-          <ExtraMetric label="Monthly average" value={yearStats.monthlyAverage.toFixed(1)} />
+          <GoalBar percentage={yearStats.goalPercentage} label={t('proratedGoal', { count: yearStats.workoutDays, goal: yearStats.goal })} />
+          <ExtraMetric label={t('averageWeek')} value={new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(yearStats.averagePerWeek)} />
+          <ExtraMetric label={t('monthlyAverage')} value={new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(yearStats.monthlyAverage)} />
         </Surface>
       </View>
 
       <YearHeatmap entries={entries.filter((entry) => entry.date.startsWith(String(year)))} year={year} />
-      <AppText variant="caption" muted style={styles.note}>Strength + Cardio counts once as a workout day, and once in each category.</AppText>
+      <AppText variant="caption" muted style={styles.note}>{t('categoryNote')}</AppText>
     </Screen>
   );
 }

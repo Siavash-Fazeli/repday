@@ -15,14 +15,14 @@ import { WorkoutIcon } from '@/features/workouts/WorkoutIcon';
 import { WorkoutEntry, WorkoutType } from '@/types/domain';
 import { addMonths, calendarGrid, formatMonth, monthBounds, monthKey, parseDateKey, todayKey } from '@/utils/date';
 import { useAppTheme } from '@/theme/theme';
-
-const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+import { useI18n } from '@/i18n/I18nContext';
 
 export default function CalendarScreen() {
   const db = useSQLiteContext();
   const repositories = useMemo(() => createRepositories(db), [db]);
   const { selectedProfile } = useProfiles();
   const { colors, radius } = useAppTheme();
+  const { locale, t } = useI18n();
   const [month, setMonth] = useState(monthKey(new Date()));
   const [entries, setEntries] = useState<WorkoutEntry[]>([]);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
@@ -39,6 +39,7 @@ export default function CalendarScreen() {
   const cells = useMemo(() => calendarGrid(month), [month]);
   const today = todayKey();
   const activeEntry = selectedDate ? byDate.get(selectedDate) : undefined;
+  const weekdays = useMemo(() => Array.from({ length: 7 }, (_, index) => new Intl.DateTimeFormat(locale, { calendar: 'gregory', weekday: 'narrow' }).format(new Date(2024, 0, 1 + index))), [locale]);
 
   const chooseWorkout = async (type: WorkoutType | null) => {
     if (!selectedProfile || !selectedDate) return;
@@ -49,7 +50,7 @@ export default function CalendarScreen() {
       setSelectedDate(null);
       await load();
     } catch (error) {
-      Alert.alert('Could not save workout', error instanceof Error ? error.message : 'Please try again.');
+      Alert.alert(t('error'), error instanceof Error ? error.message : t('tryAgain'));
     }
   };
 
@@ -58,26 +59,26 @@ export default function CalendarScreen() {
       <View style={styles.intro}>
         <View>
           <AppText variant="heading">{selectedProfile?.name}</AppText>
-          <AppText muted>{entries.length === 0 ? 'No workouts logged this month yet.' : `${entries.length} workout day${entries.length === 1 ? '' : 's'} this month`}</AppText>
+          <AppText muted>{entries.length === 0 ? t('noWorkouts') : t('workoutsThisMonth', { count: entries.length })}</AppText>
         </View>
         <View style={[styles.count, { backgroundColor: colors.primarySoft, borderRadius: radius.md }]}>
           <AppText variant="heading" style={{ color: colors.primary }}>{entries.length}</AppText>
-          <AppText variant="caption" style={{ color: colors.primary }}>This month</AppText>
+          <AppText variant="caption" style={{ color: colors.primary }}>{t('thisMonth')}</AppText>
         </View>
       </View>
 
       <Surface style={styles.calendar}>
         <View style={styles.monthHeader}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Previous month" onPress={() => setMonth((value) => addMonths(value, -1))} style={styles.arrow}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('previousMonth')} onPress={() => setMonth((value) => addMonths(value, -1))} style={styles.arrow}>
             <Ionicons name="chevron-back" size={23} color={colors.text} />
           </Pressable>
-          <AppText variant="title">{formatMonth(month)}</AppText>
-          <Pressable accessibilityRole="button" accessibilityLabel="Next month" onPress={() => setMonth((value) => addMonths(value, 1))} style={styles.arrow}>
+          <AppText variant="title">{formatMonth(month, locale)}</AppText>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('nextMonth')} onPress={() => setMonth((value) => addMonths(value, 1))} style={styles.arrow}>
             <Ionicons name="chevron-forward" size={23} color={colors.text} />
           </Pressable>
         </View>
         <View style={styles.weekRow}>
-          {WEEKDAYS.map((weekday, index) => <AppText key={`${weekday}-${index}`} variant="caption" muted style={styles.weekday}>{weekday}</AppText>)}
+          {weekdays.map((weekday, index) => <AppText key={`${weekday}-${index}`} variant="caption" muted style={styles.weekday}>{weekday}</AppText>)}
         </View>
         <View style={styles.grid}>
           {cells.map((date, index) => {
@@ -89,7 +90,7 @@ export default function CalendarScreen() {
               <Pressable
                 key={date}
                 accessibilityRole="button"
-                accessibilityLabel={`${parseDateKey(date).getDate()}, ${entry ? entry.type.toLowerCase().replace('_', ' and ') : 'no workout'}`}
+                accessibilityLabel={`${parseDateKey(date).getDate()}, ${entry ? (entry.type === 'STRENGTH' ? t('strength') : entry.type === 'CARDIO' ? t('cardio') : t('strengthCardio')) : t('noWorkout')}`}
                 accessibilityState={{ disabled: future }}
                 disabled={future}
                 onPress={() => setSelectedDate(date)}
@@ -104,13 +105,13 @@ export default function CalendarScreen() {
           })}
         </View>
         <View style={[styles.legend, { borderTopColor: colors.border }]}>
-          <View style={styles.legendItem}><WorkoutIcon type="STRENGTH" /><AppText variant="caption" muted>Strength</AppText></View>
-          <View style={styles.legendItem}><WorkoutIcon type="CARDIO" /><AppText variant="caption" muted>Cardio</AppText></View>
-          <View style={styles.legendItem}><WorkoutIcon type="STRENGTH_CARDIO" /><AppText variant="caption" muted>Both</AppText></View>
+          <View style={styles.legendItem}><WorkoutIcon type="STRENGTH" /><AppText variant="caption" muted>{t('strength')}</AppText></View>
+          <View style={styles.legendItem}><WorkoutIcon type="CARDIO" /><AppText variant="caption" muted>{t('cardio')}</AppText></View>
+          <View style={styles.legendItem}><WorkoutIcon type="STRENGTH_CARDIO" /><AppText variant="caption" muted>{t('both')}</AppText></View>
         </View>
       </Surface>
 
-      <AppText variant="caption" muted style={styles.tip}>Tap today or any past date to mark a workout. Future dates stay locked.</AppText>
+      <AppText variant="caption" muted style={styles.tip}>{t('calendarTip')}</AppText>
       <WorkoutPicker date={selectedDate} selected={activeEntry?.type} onClose={() => setSelectedDate(null)} onSelect={(type) => void chooseWorkout(type)} />
     </Screen>
   );

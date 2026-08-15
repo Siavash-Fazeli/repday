@@ -7,7 +7,7 @@ import { AppText } from '@/components/AppText';
 import { Screen } from '@/components/Screen';
 import { SettingsRow } from '@/components/SettingsRow';
 import { Surface } from '@/components/Surface';
-import { localizedLegalUrl, SUPPORT_URL } from '@/constants/legalLinks';
+import { SUPPORT_URL } from '@/constants/legalLinks';
 import { createRepositories } from '@/database/repositories';
 import { useProfiles } from '@/features/profiles/ProfileContext';
 import { MAX_PROFILES } from '@/features/profiles/profileValidation';
@@ -25,7 +25,7 @@ export default function SettingsScreen() {
   const { language, preference, t } = useI18n();
 
   const openSupport = () => {
-    void Linking.openURL(localizedLegalUrl(SUPPORT_URL, language)).catch(() => {
+    void Linking.openURL(SUPPORT_URL).catch(() => {
       Alert.alert(t('error'), t('tryAgain'));
     });
   };

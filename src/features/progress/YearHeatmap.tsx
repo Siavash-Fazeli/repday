@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
@@ -26,17 +26,20 @@ export function YearHeatmap({ entries, year }: { entries: WorkoutEntry[]; year: 
   const viewportWidth = useRef(0);
   const contentWidth = useRef(0);
   const didInitialScroll = useRef(false);
-  const scrollToFocus = useCallback(() => {
+  const scrollToFocus = () => {
     if (didInitialScroll.current || viewportWidth.current <= 0 || contentWidth.current <= 0) return;
     const x = calculateHeatmapScrollOffset(focusWeekIndex, viewportWidth.current, contentWidth.current);
     scrollRef.current?.scrollTo({ x, animated: false });
     didInitialScroll.current = true;
-  }, [focusWeekIndex]);
+  };
 
   useEffect(() => {
     didInitialScroll.current = false;
-    scrollToFocus();
-  }, [focusWeekIndex, scrollToFocus]);
+    if (viewportWidth.current <= 0 || contentWidth.current <= 0) return;
+    const x = calculateHeatmapScrollOffset(focusWeekIndex, viewportWidth.current, contentWidth.current);
+    scrollRef.current?.scrollTo({ x, animated: false });
+    didInitialScroll.current = true;
+  }, [focusWeekIndex]);
 
   return (
     <Surface style={styles.surface}>

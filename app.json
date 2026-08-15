@@ -5,25 +5,83 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "splash": {
-      "image": "./assets/launch-splash.png",
-      "resizeMode": "cover",
-      "backgroundColor": "#000000"
-    },
+    "backgroundColor": "#F6F8F7",
     "scheme": "repday",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": true,
     "ios": {
-      "supportsTablet": true,
-      "bundleIdentifier": "com.fazelistudio.repday"
+      "supportsTablet": false,
+      "bundleIdentifier": "com.fazelistudio.repday",
+      "buildNumber": "1",
+      "config": {
+        "usesNonExemptEncryption": false
+      },
+      "privacyManifests": {
+        "NSPrivacyTracking": false,
+        "NSPrivacyCollectedDataTypes": [],
+        "NSPrivacyAccessedAPITypes": [
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryFileTimestamp",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "0A2A.1",
+              "3B52.1",
+              "C617.1"
+            ]
+          },
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryDiskSpace",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "E174.1",
+              "85F4.1"
+            ]
+          },
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryUserDefaults",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "CA92.1"
+            ]
+          },
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategorySystemBootTime",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "35F9.1"
+            ]
+          }
+        ]
+      },
+      "infoPlist": {
+        "CFBundleLocalizations": [
+          "en",
+          "zh",
+          "hi",
+          "es",
+          "fr",
+          "bn",
+          "pt",
+          "ru",
+          "id",
+          "de",
+          "ja",
+          "tr",
+          "vi",
+          "ko",
+          "it",
+          "pl"
+        ]
+      }
     },
     "android": {
       "package": "com.fazelistudio.repday",
+      "versionCode": 1,
+      "allowBackup": false,
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ],
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon.png",
         "backgroundColor": "#071735"
       },
-      "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false
     },
     "plugins": [
@@ -31,17 +89,69 @@
       "expo-sqlite",
       "expo-document-picker",
       [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#F6F8F7",
+          "dark": {
+            "backgroundColor": "#101512"
+          }
+        }
+      ],
+      [
         "expo-localization",
         {
           "supportedLocales": {
-            "ios": ["en", "zh", "hi", "es", "fr", "bn", "pt", "ru", "id", "de", "ja", "tr", "vi", "ko", "it", "pl"],
-            "android": ["en", "zh", "hi", "es", "fr", "bn", "pt", "ru", "id", "de", "ja", "tr", "vi", "ko", "it", "pl"]
+            "ios": [
+              "en",
+              "zh",
+              "hi",
+              "es",
+              "fr",
+              "bn",
+              "pt",
+              "ru",
+              "id",
+              "de",
+              "ja",
+              "tr",
+              "vi",
+              "ko",
+              "it",
+              "pl"
+            ],
+            "android": [
+              "en",
+              "zh",
+              "hi",
+              "es",
+              "fr",
+              "bn",
+              "pt",
+              "ru",
+              "id",
+              "de",
+              "ja",
+              "tr",
+              "vi",
+              "ko",
+              "it",
+              "pl"
+            ]
           }
         }
-      ]
+      ],
+      "expo-sharing",
+      "expo-status-bar",
+      "expo-font"
     ],
     "experiments": {
       "typedRoutes": true
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "0fe576ef-44f0-42b6-ba75-6a709224bc16"
+      }
     }
   }
 }

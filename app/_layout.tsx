@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { SQLiteProvider } from 'expo-sqlite';
@@ -6,11 +6,9 @@ import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { migrateDatabase } from '@/database/migrations';
-import { LaunchSplash } from '@/components/LaunchSplash';
 import { ProfileProvider } from '@/features/profiles/ProfileContext';
 import { I18nProvider, useI18n } from '@/i18n/I18nContext';
 import { useAppTheme } from '@/theme/theme';
-import { LAUNCH_SPLASH_DURATION_MS } from '@/utils/launchSplash';
 
 function AppNavigator() {
   const { colors, dark } = useAppTheme();
@@ -49,13 +47,6 @@ function Loading() {
 }
 
 export default function RootLayout() {
-  const [showLaunchSplash, setShowLaunchSplash] = useState(true);
-
-  useEffect(() => {
-    const timer = setTimeout(() => setShowLaunchSplash(false), LAUNCH_SPLASH_DURATION_MS);
-    return () => clearTimeout(timer);
-  }, []);
-
   return (
     <GestureHandlerRootView style={styles.fill}>
       <Suspense fallback={<Loading />}>
@@ -67,7 +58,6 @@ export default function RootLayout() {
           </I18nProvider>
         </SQLiteProvider>
       </Suspense>
-      {showLaunchSplash ? <LaunchSplash /> : null}
     </GestureHandlerRootView>
   );
 }

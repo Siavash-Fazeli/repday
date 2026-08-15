@@ -6,7 +6,7 @@ All data is stored on the device. RepDay has no backend, remote database, accoun
 
 ## Tech stack
 
-- React Native and Expo SDK 54 (physical-device Expo Go compatible)
+- React Native 0.86 and Expo SDK 57
 - TypeScript in strict mode
 - Expo Router for file-based navigation
 - `expo-sqlite` for persistent local data
@@ -54,27 +54,27 @@ Routes contain screen composition and interaction state. SQL lives in repositori
 
 ## Install and run
 
-Node.js 20.19 or newer is required by Expo SDK 54. Install a current Node.js LTS release for normal local development.
+Node.js 22.13 or newer is required by Expo SDK 57. Install a current Node.js LTS release for normal local development.
 
 ```bash
 pnpm install
 pnpm start
 ```
 
-From the Expo terminal, scan the QR code with Expo Go or press the platform shortcut. Direct commands are also available:
+From the Expo terminal, press the platform shortcut or use the direct commands below:
 
 ```bash
 pnpm android
 pnpm ios
 ```
 
-Keep the Android phone and laptop on the same Wi-Fi network, install Expo Go from Google Play, and scan the displayed QR code from Expo Go. If the local network blocks device-to-laptop traffic, use:
+For Android development, keep the phone and laptop on the same Wi-Fi network and use a compatible Expo Go or development build. If the local network blocks device-to-laptop traffic, use:
 
 ```bash
 pnpm start --tunnel
 ```
 
-The iOS simulator command requires macOS with Xcode. Android requires an Android emulator/SDK or a connected device. A development build can be created later if store distribution is needed; every dependency used by this MVP is supported by Expo Go.
+The iOS simulator command requires macOS with Xcode. For a physical iPhone, use the TestFlight workflow in `docs/IOS_TESTING.md`; the public Expo Go app can lag behind a newly released SDK and is not the production testing environment for this project.
 
 ## Local database
 
@@ -111,4 +111,6 @@ The calculation uses the U.S. Navy circumference method and converts the metric 
 
 ## Store release preparation
 
-The app includes an in-app Privacy & Data screen and links to the public [privacy policy](https://siavash-fazeli.github.io/repday-site/privacy/) and [support page](https://siavash-fazeli.github.io/repday-site/support/). GitHub Pages must be enabled for those URLs before a store build is submitted. Complete the App Store privacy, Google Play Data safety, and Google Play Health apps declarations listed in `docs/STORE_RELEASE_CHECKLIST.md`.
+The app includes an in-app Privacy & Data screen and links to the English versions of the live public [privacy policy](https://siavash-fazeli.github.io/repday-site/privacy/?lang=en) and [support page](https://siavash-fazeli.github.io/repday-site/support/?lang=en). Store-safe identifiers, build versioning, Android permission exclusions, Android backup protection, Apple export-compliance metadata, Apple privacy-manifest reasons, and EAS preview/production profiles are configured.
+
+Before submitting a binary, follow the portal steps and declaration answers in `docs/STORE_RELEASE_CHECKLIST.md`. Prepared English and Turkish listing copy and review notes are in `docs/STORE_METADATA.md`. Beginner-friendly iPhone and TestFlight steps are in `docs/IOS_TESTING.md`.

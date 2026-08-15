@@ -6,6 +6,19 @@ import { Profile, ProfileInput } from '@/types/domain';
 
 const SELECTED_PROFILE_KEY = 'selected_profile_id';
 
+type Repositories = ReturnType<typeof createRepositories>;
+
+async function loadProfileSnapshot(repositories: Repositories) {
+  const profiles = await repositories.profiles.list();
+  const savedId = await repositories.settings.get(SELECTED_PROFILE_KEY);
+  const selectedId = profiles.some((profile) => profile.id === savedId)
+    ? savedId
+    : profiles[0]?.id ?? null;
+  if (selectedId) await repositories.settings.set(SELECTED_PROFILE_KEY, selectedId);
+  else await repositories.settings.remove(SELECTED_PROFILE_KEY);
+  return { profiles, selectedId };
+}
+
 interface ProfileContextValue {
   profiles: Profile[];
   selectedProfile: Profile | null;
@@ -27,22 +40,24 @@ export function ProfileProvider({ children }: PropsWithChildren) {
   const [loading, setLoading] = useState(true);
 
   const reloadProfiles = useCallback(async () => {
-    const nextProfiles = await repositories.profiles.list();
-    const savedId = await repositories.settings.get(SELECTED_PROFILE_KEY);
-    const nextSelected = nextProfiles.some((profile) => profile.id === savedId)
-      ? savedId
-      : nextProfiles[0]?.id ?? null;
-    if (nextSelected) await repositories.settings.set(SELECTED_PROFILE_KEY, nextSelected);
-    else await repositories.settings.remove(SELECTED_PROFILE_KEY);
-    setProfiles(nextProfiles);
-    setSelectedId(nextSelected);
+    const snapshot = await loadProfileSnapshot(repositories);
+    setProfiles(snapshot.profiles);
+    setSelectedId(snapshot.selectedId);
     setLoading(false);
   }, [repositories]);
 
   useEffect(() => {
-    // Profile initialization is an asynchronous external database synchronization.
-    void reloadProfiles();
-  }, [reloadProfiles]);
+    let cancelled = false;
+    void loadProfileSnapshot(repositories).then((snapshot) => {
+      if (cancelled) return;
+      setProfiles(snapshot.profiles);
+      setSelectedId(snapshot.selectedId);
+      setLoading(false);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [repositories]);
 
   const selectProfile = useCallback(async (id: string) => {
     if (!profiles.some((profile) => profile.id === id)) throw new Error('Profile not found.');

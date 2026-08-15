@@ -5,7 +5,7 @@ import { AppButton } from '@/components/AppButton';
 import { AppText } from '@/components/AppText';
 import { Screen } from '@/components/Screen';
 import { Surface } from '@/components/Surface';
-import { localizedLegalUrl, PRIVACY_POLICY_URL } from '@/constants/legalLinks';
+import { PRIVACY_POLICY_URL } from '@/constants/legalLinks';
 import { useI18n } from '@/i18n/I18nContext';
 import { useAppTheme } from '@/theme/theme';
 import { formatDisplayDate } from '@/utils/date';
@@ -32,11 +32,11 @@ function PrivacySection({ icon, title, copy }: PrivacySectionProps) {
 }
 
 export default function PrivacyScreen() {
-  const { language, locale, t } = useI18n();
+  const { locale, t } = useI18n();
   const updated = formatDisplayDate('2026-08-14', { day: 'numeric', month: 'long', year: 'numeric' }, locale);
 
   const openPrivacyPolicy = () => {
-    void Linking.openURL(localizedLegalUrl(PRIVACY_POLICY_URL, language)).catch(() => {
+    void Linking.openURL(PRIVACY_POLICY_URL).catch(() => {
       Alert.alert(t('error'), t('tryAgain'));
     });
   };

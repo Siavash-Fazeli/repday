@@ -9,12 +9,7 @@ const result = spawnSync(
   [expoCli, 'start', ...process.argv.slice(2)],
   {
     stdio: 'inherit',
-    env: {
-      ...process.env,
-      // SDK 54's online dependency doctor can consume the same fetch body twice on Node 24.
-      // Dependencies are verified separately with `expo install --check`.
-      EXPO_NO_DEPENDENCY_VALIDATION: '1',
-    },
+    env: process.env,
   },
 );
 

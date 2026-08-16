@@ -10,10 +10,11 @@ const SELECTED_PROFILE_KEY = 'selected_profile_id';
 
 export async function buildBackup(db: SQLiteDatabase): Promise<RepDayBackup> {
   const repositories = createRepositories(db);
-  const [profiles, workouts, measurements, selectedProfileId] = await Promise.all([
+  const [profiles, workouts, measurements, weeklyGoals, selectedProfileId] = await Promise.all([
     repositories.profiles.list(),
     repositories.workouts.listAll(),
     repositories.measurements.listAll(),
+    repositories.weeklyGoals.listAll(),
     repositories.settings.get(SELECTED_PROFILE_KEY),
   ]);
   return {
@@ -22,6 +23,7 @@ export async function buildBackup(db: SQLiteDatabase): Promise<RepDayBackup> {
     profiles,
     workouts,
     measurements,
+    weeklyGoals,
     settings: { selectedProfileId },
   };
 }
@@ -56,27 +58,28 @@ export async function pickBackup(): Promise<RepDayBackup | null> {
 }
 
 export async function restoreBackup(db: SQLiteDatabase, backup: RepDayBackup): Promise<void> {
-  validateBackup(backup);
+  const normalized = validateBackup(backup);
   await db.withTransactionAsync(async () => {
     await db.runAsync('DELETE FROM profiles');
     await db.runAsync('DELETE FROM application_settings');
 
-    for (const profile of backup.profiles) {
+    for (const profile of normalized.profiles) {
       await db.runAsync(
-        `INSERT INTO profiles (id, name, sex, height_cm, weekly_goal, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO profiles
+         (id, name, sex, height_cm, weekly_goal, tracking_start_date, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
         profile.id, profile.name, profile.sex, profile.heightCm, profile.weeklyGoal,
-        profile.createdAt, profile.updatedAt,
+        profile.trackingStartDate, profile.createdAt, profile.updatedAt,
       );
     }
-    for (const entry of backup.workouts) {
+    for (const entry of normalized.workouts) {
       await db.runAsync(
         `INSERT INTO workout_entries (id, profile_id, date, type, created_at, updated_at)
          VALUES (?, ?, ?, ?, ?, ?)`,
         entry.id, entry.profileId, entry.date, entry.type, entry.createdAt, entry.updatedAt,
       );
     }
-    for (const measurement of backup.measurements) {
+    for (const measurement of normalized.measurements) {
       await db.runAsync(
         `INSERT INTO body_measurements
          (id, profile_id, date, weight_kg, waist_cm, neck_cm, hips_cm,
@@ -87,11 +90,18 @@ export async function restoreBackup(db: SQLiteDatabase, backup: RepDayBackup): P
         measurement.estimatedBodyFatPercentage, measurement.createdAt, measurement.updatedAt,
       );
     }
-    if (backup.settings.selectedProfileId) {
+    for (const change of normalized.weeklyGoals) {
+      await db.runAsync(
+        `INSERT INTO weekly_goal_history (profile_id, effective_from, weekly_goal)
+         VALUES (?, ?, ?)`,
+        change.profileId, change.effectiveFrom, change.weeklyGoal,
+      );
+    }
+    if (normalized.settings.selectedProfileId) {
       await db.runAsync(
         'INSERT INTO application_settings (key, value) VALUES (?, ?)',
         SELECTED_PROFILE_KEY,
-        backup.settings.selectedProfileId,
+        normalized.settings.selectedProfileId,
       );
     }
   });

@@ -2,6 +2,29 @@
 
 RepDay uses Expo SDK 57 and requires iOS 16.4 or newer. The simplest realistic iPhone test is a production-signed TestFlight build. TestFlight does not publish the app on the App Store; only invited testers can install it.
 
+## Daily development without rebuilding
+
+RepDay has a separate development client named **RepDay Dev**. It uses `com.fazelistudio.repday.dev`, so it can stay installed beside the TestFlight version without replacing its data.
+
+Create and install the development client once:
+
+```powershell
+npx eas-cli@latest device:create
+npx eas-cli@latest build --platform ios --profile development
+```
+
+Follow the device-registration link on the iPhone, allow the profile installation, and select that device for the build. When EAS finishes, open its Install link or scan its QR code on the iPhone. Enable **Settings > Privacy & Security > Developer Mode** if iOS requests it.
+
+For normal work after that one-time installation, keep the laptop and iPhone on the same Wi-Fi, run:
+
+```powershell
+pnpm dev
+```
+
+Open **RepDay Dev** on the iPhone and select the detected development server. JavaScript, TypeScript, styles, translations, and local application logic use Fast Refresh and do not need another native build. Rebuild the development client only after changing native dependencies, the Expo SDK, native plugins, icons, or other native app configuration.
+
+The separate **RepDay** app installed from TestFlight never connects to `pnpm dev`. TestFlight testers receive changes through another TestFlight build or a separately configured EAS Update release.
+
 ## Before starting
 
 1. On the iPhone, open **Settings > General > About > iOS Version** and confirm iOS 16.4 or newer.

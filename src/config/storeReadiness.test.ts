@@ -32,7 +32,14 @@ type AppConfig = {
 
 type EasConfig = {
   cli: { appVersionSource: string };
-  build: { production: { autoIncrement: boolean } };
+  build: {
+    development: {
+      developmentClient: boolean;
+      distribution: string;
+      env: { APP_VARIANT: string };
+    };
+    production: { autoIncrement: boolean };
+  };
   submit: { production: { android: { releaseStatus: string } } };
 };
 
@@ -78,5 +85,11 @@ describe('store release configuration', () => {
     expect(appConfig.expo.plugins.some((plugin) => Array.isArray(plugin) && plugin[0] === 'expo-splash-screen')).toBe(true);
     expect(appConfig.expo.ios.supportsTablet).toBe(false);
     expect(easConfig.submit.production.android.releaseStatus).toBe('draft');
+  });
+
+  it('keeps daily development separate from the store application', () => {
+    expect(easConfig.build.development.developmentClient).toBe(true);
+    expect(easConfig.build.development.distribution).toBe('internal');
+    expect(easConfig.build.development.env.APP_VARIANT).toBe('development');
   });
 });

@@ -39,6 +39,13 @@ describe('year heatmap model', () => {
     expect(weeks[index]).not.toContain('2026-12-01');
   });
 
+  it('can focus the end of a past year when that year has no workouts', () => {
+    const weeks = buildHeatmapWeeks(2025);
+    const index = findHeatmapFocusWeek(weeks, [], '2025-12-31');
+
+    expect(weeks[index]).toContain('2025-12-31');
+  });
+
   it('clamps automatic scrolling to the available horizontal range', () => {
     expect(calculateHeatmapScrollOffset(0, 320, 882)).toBe(0);
     expect(calculateHeatmapScrollOffset(32, 320, 882)).toBeGreaterThan(0);

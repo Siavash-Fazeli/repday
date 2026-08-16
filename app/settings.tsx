@@ -21,7 +21,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 export default function SettingsScreen() {
   const db = useSQLiteContext();
   const repositories = createRepositories(db);
-  const { profiles, selectedProfile } = useProfiles();
+  const { profiles, selectedProfile, reloadProfiles } = useProfiles();
   const { language, preference, t } = useI18n();
 
   const openSupport = () => {
@@ -36,9 +36,19 @@ export default function SettingsScreen() {
       { text: t('cancel'), style: 'cancel' },
       {
         text: t('reset'), style: 'destructive', onPress: () => void (async () => {
-          if (kind === 'workouts') await repositories.workouts.reset(selectedProfile.id);
-          else if (kind === 'body') await repositories.measurements.reset(selectedProfile.id);
-          else await repositories.resetAllForProfile(selectedProfile.id);
+          try {
+            if (kind === 'workouts') {
+              await repositories.workouts.reset(selectedProfile.id);
+              await reloadProfiles();
+            } else if (kind === 'body') {
+              await repositories.measurements.reset(selectedProfile.id);
+            } else {
+              await repositories.resetAllForProfile(selectedProfile.id);
+              await reloadProfiles();
+            }
+          } catch (error) {
+            Alert.alert(t('error'), error instanceof Error ? error.message : t('tryAgain'));
+          }
         })(),
       },
     ]);

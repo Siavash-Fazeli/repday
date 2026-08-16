@@ -1,6 +1,32 @@
 import { describe, expect, it } from 'vitest';
 
 import { LANGUAGES, isLanguagePreference, languageFromTag, resolveLanguagePreference, translate } from './translations';
+import type { TranslationKey } from './translations';
+
+const progressKeys = [
+  'weekPeriod',
+  'monthPeriod',
+  'yearPeriod',
+  'previousPeriod',
+  'nextPeriod',
+  'backToCurrent',
+  'periodGoalProgress',
+  'goalRemaining',
+  'calendarDaysRemaining',
+  'expectedByToday',
+  'paceStatus',
+  'onPace',
+  'aheadOfPace',
+  'behindPace',
+  'trackingStarts',
+  'progressExplanationTitle',
+  'progressExplanation',
+  'showExplanation',
+  'hideExplanation',
+  'periodNotTracked',
+  'weeklyPace',
+  'notTracked',
+] satisfies readonly TranslationKey[];
 
 describe('localization catalog', () => {
   it('contains 16 unique left-to-right languages with native labels and flags', () => {
@@ -28,6 +54,21 @@ describe('localization catalog', () => {
       expect(translate(item.code, 'privacyData')).not.toBe(translate('en', 'privacyData'));
       expect(translate(item.code, 'aboutIntro')).not.toBe(translate('en', 'aboutIntro'));
       expect(translate(item.code, 'openPrivacyPolicy')).not.toBe(translate('en', 'openPrivacyPolicy'));
+    }
+  });
+
+  it('localizes every progress label in all 16 languages without English fallbacks', () => {
+    const params = { count: 3, goal: 5, date: 'DATE' };
+
+    for (const key of progressKeys) {
+      const english = translate('en', key, params);
+      expect(english.length).toBeGreaterThan(0);
+
+      for (const item of LANGUAGES) {
+        const value = translate(item.code, key, params);
+        expect(value.length).toBeGreaterThan(0);
+        if (item.code !== 'en') expect(value).not.toBe(english);
+      }
     }
   });
 

@@ -20,7 +20,7 @@ import { useI18n } from '@/i18n/I18nContext';
 export default function CalendarScreen() {
   const db = useSQLiteContext();
   const repositories = useMemo(() => createRepositories(db), [db]);
-  const { selectedProfile } = useProfiles();
+  const { selectedProfile, reloadProfiles } = useProfiles();
   const { colors, radius } = useAppTheme();
   const { locale, t } = useI18n();
   const [month, setMonth] = useState(monthKey(new Date()));
@@ -44,8 +44,12 @@ export default function CalendarScreen() {
   const chooseWorkout = async (type: WorkoutType | null) => {
     if (!selectedProfile || !selectedDate) return;
     try {
-      if (type) await repositories.workouts.upsert(selectedProfile.id, selectedDate, type);
-      else await repositories.workouts.removeForDate(selectedProfile.id, selectedDate);
+      if (type) {
+        await repositories.workouts.upsert(selectedProfile.id, selectedDate, type);
+        await reloadProfiles();
+      } else {
+        await repositories.workouts.removeForDate(selectedProfile.id, selectedDate);
+      }
       await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       setSelectedDate(null);
       await load();

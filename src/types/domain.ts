@@ -10,6 +10,7 @@ export interface Profile {
   sex: Sex;
   heightCm: number;
   weeklyGoal: number;
+  trackingStartDate: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -18,6 +19,12 @@ export interface ProfileInput {
   name: string;
   sex: Sex;
   heightCm: number;
+  weeklyGoal: number;
+}
+
+export interface WeeklyGoalChange {
+  profileId: string;
+  effectiveFrom: string;
   weeklyGoal: number;
 }
 

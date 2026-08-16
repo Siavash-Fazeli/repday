@@ -6,10 +6,12 @@ import {
   Profile,
   ProfileInput,
   Sex,
+  WeeklyGoalChange,
   WorkoutEntry,
   WorkoutType,
 } from '@/types/domain';
 import { createId } from '@/utils/id';
+import { todayKey } from '@/utils/date';
 import { MAX_PROFILES } from '@/features/profiles/profileValidation';
 
 interface ProfileRow {
@@ -18,6 +20,7 @@ interface ProfileRow {
   sex: Sex;
   height_cm: number;
   weekly_goal: number;
+  tracking_start_date: string;
   created_at: string;
   updated_at: string;
 }
@@ -44,6 +47,12 @@ interface MeasurementRow {
   updated_at: string;
 }
 
+interface WeeklyGoalRow {
+  profile_id: string;
+  effective_from: string;
+  weekly_goal: number;
+}
+
 function mapProfile(row: ProfileRow): Profile {
   return {
     id: row.id,
@@ -51,8 +60,17 @@ function mapProfile(row: ProfileRow): Profile {
     sex: row.sex,
     heightCm: row.height_cm,
     weeklyGoal: row.weekly_goal,
+    trackingStartDate: row.tracking_start_date,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
+  };
+}
+
+function mapWeeklyGoal(row: WeeklyGoalRow): WeeklyGoalChange {
+  return {
+    profileId: row.profile_id,
+    effectiveFrom: row.effective_from,
+    weeklyGoal: row.weekly_goal,
   };
 }
 
@@ -82,6 +100,34 @@ function mapMeasurement(row: MeasurementRow): BodyMeasurement {
   };
 }
 
+async function resetWorkoutTracking(
+  db: SQLiteDatabase,
+  profileId: string,
+  includeMeasurements: boolean,
+): Promise<void> {
+  const trackingStartDate = todayKey();
+  const updatedAt = new Date().toISOString();
+  await db.withTransactionAsync(async () => {
+    await db.runAsync('DELETE FROM workout_entries WHERE profile_id = ?', profileId);
+    if (includeMeasurements) {
+      await db.runAsync('DELETE FROM body_measurements WHERE profile_id = ?', profileId);
+    }
+    await db.runAsync(
+      'UPDATE profiles SET tracking_start_date = ?, updated_at = ? WHERE id = ?',
+      trackingStartDate,
+      updatedAt,
+      profileId,
+    );
+    await db.runAsync('DELETE FROM weekly_goal_history WHERE profile_id = ?', profileId);
+    await db.runAsync(
+      `INSERT INTO weekly_goal_history (profile_id, effective_from, weekly_goal)
+       SELECT id, ?, weekly_goal FROM profiles WHERE id = ?`,
+      trackingStartDate,
+      profileId,
+    );
+  });
+}
+
 export function createRepositories(db: SQLiteDatabase) {
   return {
     profiles: {
@@ -94,41 +140,69 @@ export function createRepositories(db: SQLiteDatabase) {
         return row ? mapProfile(row) : null;
       },
       async create(input: ProfileInput): Promise<Profile> {
-        const countRow = await db.getFirstAsync<{ count: number }>('SELECT COUNT(*) AS count FROM profiles');
-        if ((countRow?.count ?? 0) >= MAX_PROFILES) throw new Error('RepDay supports up to five profiles.');
         const now = new Date().toISOString();
+        const trackingStartDate = todayKey();
         const profile: Profile = {
           id: createId('profile'),
           ...input,
           name: input.name.trim(),
+          trackingStartDate,
           createdAt: now,
           updatedAt: now,
         };
-        await db.runAsync(
-          `INSERT INTO profiles (id, name, sex, height_cm, weekly_goal, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?)`,
-          profile.id,
-          profile.name,
-          profile.sex,
-          profile.heightCm,
-          profile.weeklyGoal,
-          profile.createdAt,
-          profile.updatedAt,
-        );
+        await db.withTransactionAsync(async () => {
+          const countRow = await db.getFirstAsync<{ count: number }>('SELECT COUNT(*) AS count FROM profiles');
+          if ((countRow?.count ?? 0) >= MAX_PROFILES) throw new Error('RepDay supports up to five profiles.');
+          await db.runAsync(
+            `INSERT INTO profiles
+             (id, name, sex, height_cm, weekly_goal, tracking_start_date, created_at, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+            profile.id,
+            profile.name,
+            profile.sex,
+            profile.heightCm,
+            profile.weeklyGoal,
+            profile.trackingStartDate,
+            profile.createdAt,
+            profile.updatedAt,
+          );
+          await db.runAsync(
+            `INSERT INTO weekly_goal_history (profile_id, effective_from, weekly_goal)
+             VALUES (?, ?, ?)`,
+            profile.id,
+            profile.trackingStartDate,
+            profile.weeklyGoal,
+          );
+        });
         return profile;
       },
       async update(id: string, input: ProfileInput): Promise<Profile> {
+        const existing = await this.get(id);
+        if (!existing) throw new Error('Profile not found.');
         const updatedAt = new Date().toISOString();
-        await db.runAsync(
-          `UPDATE profiles SET name = ?, sex = ?, height_cm = ?, weekly_goal = ?, updated_at = ?
-           WHERE id = ?`,
-          input.name.trim(),
-          input.sex,
-          input.heightCm,
-          input.weeklyGoal,
-          updatedAt,
-          id,
-        );
+        await db.withTransactionAsync(async () => {
+          await db.runAsync(
+            `UPDATE profiles SET name = ?, sex = ?, height_cm = ?, weekly_goal = ?, updated_at = ?
+             WHERE id = ?`,
+            input.name.trim(),
+            input.sex,
+            input.heightCm,
+            input.weeklyGoal,
+            updatedAt,
+            id,
+          );
+          if (input.weeklyGoal !== existing.weeklyGoal) {
+            await db.runAsync(
+              `INSERT INTO weekly_goal_history (profile_id, effective_from, weekly_goal)
+               VALUES (?, ?, ?)
+               ON CONFLICT(profile_id, effective_from)
+               DO UPDATE SET weekly_goal = excluded.weekly_goal`,
+              id,
+              todayKey(),
+              input.weeklyGoal,
+            );
+          }
+        });
         const profile = await this.get(id);
         if (!profile) throw new Error('Profile not found.');
         return profile;
@@ -138,6 +212,13 @@ export function createRepositories(db: SQLiteDatabase) {
       },
     },
     workouts: {
+      async listForProfile(profileId: string): Promise<WorkoutEntry[]> {
+        const rows = await db.getAllAsync<WorkoutRow>(
+          'SELECT * FROM workout_entries WHERE profile_id = ? ORDER BY date',
+          profileId,
+        );
+        return rows.map(mapWorkout);
+      },
       async listRange(profileId: string, start: string, end: string): Promise<WorkoutEntry[]> {
         const rows = await db.getAllAsync<WorkoutRow>(
           `SELECT * FROM workout_entries
@@ -150,26 +231,52 @@ export function createRepositories(db: SQLiteDatabase) {
       },
       async upsert(profileId: string, date: string, type: WorkoutType): Promise<void> {
         const now = new Date().toISOString();
-        await db.runAsync(
-          `INSERT INTO workout_entries (id, profile_id, date, type, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?)
-           ON CONFLICT(profile_id, date) DO UPDATE SET type = excluded.type, updated_at = excluded.updated_at`,
-          createId('workout'),
-          profileId,
-          date,
-          type,
-          now,
-          now,
-        );
+        await db.withTransactionAsync(async () => {
+          await db.runAsync(
+            `INSERT INTO workout_entries (id, profile_id, date, type, created_at, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?)
+             ON CONFLICT(profile_id, date) DO UPDATE SET type = excluded.type, updated_at = excluded.updated_at`,
+            createId('workout'),
+            profileId,
+            date,
+            type,
+            now,
+            now,
+          );
+          await db.runAsync(
+            `UPDATE profiles
+             SET tracking_start_date = ?
+             WHERE id = ? AND (tracking_start_date IS NULL OR ? < tracking_start_date)`,
+            date,
+            profileId,
+            date,
+          );
+        });
       },
       async removeForDate(profileId: string, date: string): Promise<void> {
         await db.runAsync('DELETE FROM workout_entries WHERE profile_id = ? AND date = ?', profileId, date);
       },
       async reset(profileId: string): Promise<void> {
-        await db.runAsync('DELETE FROM workout_entries WHERE profile_id = ?', profileId);
+        await resetWorkoutTracking(db, profileId, false);
       },
       async listAll(): Promise<WorkoutEntry[]> {
         return (await db.getAllAsync<WorkoutRow>('SELECT * FROM workout_entries ORDER BY date')).map(mapWorkout);
+      },
+    },
+    weeklyGoals: {
+      async list(profileId: string): Promise<WeeklyGoalChange[]> {
+        const rows = await db.getAllAsync<WeeklyGoalRow>(
+          `SELECT * FROM weekly_goal_history
+           WHERE profile_id = ? ORDER BY effective_from`,
+          profileId,
+        );
+        return rows.map(mapWeeklyGoal);
+      },
+      async listAll(): Promise<WeeklyGoalChange[]> {
+        const rows = await db.getAllAsync<WeeklyGoalRow>(
+          'SELECT * FROM weekly_goal_history ORDER BY profile_id, effective_from',
+        );
+        return rows.map(mapWeeklyGoal);
       },
     },
     measurements: {
@@ -253,10 +360,7 @@ export function createRepositories(db: SQLiteDatabase) {
       },
     },
     async resetAllForProfile(profileId: string): Promise<void> {
-      await db.withTransactionAsync(async () => {
-        await db.runAsync('DELETE FROM workout_entries WHERE profile_id = ?', profileId);
-        await db.runAsync('DELETE FROM body_measurements WHERE profile_id = ?', profileId);
-      });
+      await resetWorkoutTracking(db, profileId, true);
     },
   };
 }

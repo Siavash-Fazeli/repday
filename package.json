@@ -5,10 +5,11 @@
   "main": "expo-router/entry",
   "scripts": {
     "start": "node scripts/expo-start.cjs",
+    "dev": "node scripts/expo-start.cjs --repday-development",
     "android": "node scripts/expo-start.cjs --android",
     "ios": "node scripts/expo-start.cjs --ios",
     "web": "node scripts/expo-start.cjs --web",
-    "lint": "eslint app src scripts eslint.config.js vitest.config.mjs",
+    "lint": "eslint app src scripts app.config.ts eslint.config.js vitest.config.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
@@ -16,6 +17,7 @@
     "@expo/vector-icons": "latest",
     "expo": "~57.0.13",
     "expo-constants": "~57.0.11",
+    "expo-dev-client": "~57.0.12",
     "expo-document-picker": "~57.0.1",
     "expo-file-system": "~57.0.4",
     "expo-font": "~57.0.1",

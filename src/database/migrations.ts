@@ -1,11 +1,11 @@
 import { SQLiteDatabase } from 'expo-sqlite';
 
-const DATABASE_VERSION = 1;
+const DATABASE_VERSION = 2;
 
 export async function migrateDatabase(db: SQLiteDatabase): Promise<void> {
   await db.execAsync('PRAGMA foreign_keys = ON;');
   const current = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
-  const version = current?.user_version ?? 0;
+  let version = current?.user_version ?? 0;
 
   if (version > DATABASE_VERSION) {
     throw new Error('This database was created by a newer version of RepDay.');
@@ -61,6 +61,42 @@ export async function migrateDatabase(db: SQLiteDatabase): Promise<void> {
         );
 
         PRAGMA user_version = 1;
+      `);
+    });
+    version = 1;
+  }
+
+  if (version < 2) {
+    await db.withTransactionAsync(async () => {
+      await db.execAsync(`
+        ALTER TABLE profiles ADD COLUMN tracking_start_date TEXT;
+
+        UPDATE profiles
+        SET tracking_start_date = MIN(
+          date(created_at, 'localtime'),
+          COALESCE(
+            (SELECT MIN(workout_entries.date)
+             FROM workout_entries
+             WHERE workout_entries.profile_id = profiles.id),
+            date(created_at, 'localtime')
+          )
+        );
+
+        CREATE TABLE weekly_goal_history (
+          profile_id TEXT NOT NULL,
+          effective_from TEXT NOT NULL,
+          weekly_goal INTEGER NOT NULL CHECK (weekly_goal BETWEEN 1 AND 7),
+          PRIMARY KEY (profile_id, effective_from),
+          FOREIGN KEY (profile_id) REFERENCES profiles(id) ON DELETE CASCADE
+        );
+
+        CREATE INDEX idx_weekly_goal_history_profile_date
+          ON weekly_goal_history(profile_id, effective_from);
+
+        INSERT INTO weekly_goal_history (profile_id, effective_from, weekly_goal)
+        SELECT id, tracking_start_date, weekly_goal FROM profiles;
+
+        PRAGMA user_version = 2;
       `);
     });
   }

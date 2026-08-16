@@ -32,6 +32,9 @@ const en = {
   noWorkouts: 'No workouts logged this month yet.', workoutsThisMonth: '{count} workout days this month', previousMonth: 'Previous month', nextMonth: 'Next month', calendarTip: 'Tap today or any past date to mark a workout. Future dates stay locked.',
   whatDidYouDo: 'What did you do?', clearWorkout: 'Clear workout', closeWorkoutPicker: 'Close workout picker', noWorkout: 'no workout',
   progressStarts: 'Your progress starts here', progressStartsHelp: 'Start marking workout days to see your consistency build.', dayGoal: '{count} of {goal} day goal', proratedGoal: '{count} of {goal} prorated goal', consistency: '{year} consistency', squareHelp: 'Each marked square is one workout day.', workout: 'Workout', categoryNote: 'Strength + Cardio counts once as a workout day, and once in each category.',
+  weekPeriod: 'Week', monthPeriod: 'Month', yearPeriod: 'Year', previousPeriod: 'Previous period', nextPeriod: 'Next period', backToCurrent: 'Current period',
+  periodGoalProgress: '{count} of {goal} workout days', goalRemaining: 'Workout days to goal', calendarDaysRemaining: 'Calendar days left', expectedByToday: 'Expected by today', paceStatus: 'Pace status', onPace: 'On pace', aheadOfPace: '{count} ahead', behindPace: '{count} behind', trackingStarts: 'Tracking starts {date}',
+  progressExplanationTitle: 'How goals are calculated', progressExplanation: 'Period goals use the weekly goal that applied on each day. The current period separates the full target from the pace expected through today. Days before tracking began are excluded, and one calendar day counts at most once.', showExplanation: 'How this works', hideExplanation: 'Hide explanation', periodNotTracked: 'This profile was not tracked in this period.', weeklyPace: 'Weekly pace', notTracked: 'Not tracked',
   bodyProgress: 'Body progress', historySaved: 'Measurements are saved as history, never overwritten.', latestEstimate: 'Latest estimate', estimatedBodyFat: 'Estimated Body Fat', noMeasurements: 'No measurements yet', noMeasurementsHelp: 'Add your first measurement to start tracking your progress.', addFirstMeasurement: 'Add first measurement', trends: 'Trends', history: 'History', weight: 'Weight', waist: 'Waist', neck: 'Neck', hips: 'Hips', date: 'Date', points: '{count} data points',
   bodyDisclaimer: 'Body fat percentage is an estimate based on body measurements, not a medical diagnosis.', measurementHelp: 'Enter measurements in centimeters. Weight is optional.', measurementMethod: 'Uses the U.S. Navy circumference method and your profile height of {height} cm.',
   createAnother: 'Create another profile', separateHistory: 'Workout and measurement history stays separate for every profile.', weeklyGoalShort: '{count} day weekly goal',
@@ -84,6 +87,89 @@ const supplementalCatalogs: Record<LanguageCode, Catalog> = {
   pl: { deviceLanguage:'Język urządzenia', selectedLanguage:'Wybrany język', useDeviceLanguage:'Użyj języka urządzenia', aboutIntro:'RepDay to prosty i prywatny rejestr regularności treningów i pomiarów ciała.', aboutTrackingTitle:'Co możesz śledzić', aboutTrackingCopy:'Oznaczaj dni siłowe i kardio, sprawdzaj cele tygodniowe i trendy pomiarów.', aboutOfflineTitle:'Działa offline', aboutOfflineCopy:'Profile, treningi i pomiary są przechowywane lokalnie i działają bez internetu.', privacyData:'Prywatność i dane', noAccountTitle:'Bez konta', noAccountCopy:'RepDay nie tworzy kont online i nie wymaga logowania.', storedDataTitle:'Dane na urządzeniu', storedDataCopy:'Profil, daty treningów, cele i pomiary są zapisane w lokalnej bazie danych.', sharingTitle:'Bez automatycznego udostępniania', sharingCopy:'Brak reklam, analityki, serwera i synchronizacji z chmurą. RepDay przesyła dane tylko wtedy, gdy udostępniasz kopię; system może uwzględnić dane lokalne w kopii urządzenia zgodnie z ustawieniami.', deletionTitle:'Usuń swoje dane', deletionCopy:'Usuń profil, aby skasować całą historię, lub osobno zresetuj treningi i pomiary.', filesTitle:'Pliki i udostępnianie', filesCopy:'Pliki i udostępnianie systemowe są używane tylko przy imporcie lub eksporcie kopii.', medicalTitle:'Informacja zdrowotna', medicalCopy:'Wartości tkanki tłuszczowej są szacunkami fitness, a nie poradą, diagnozą ani leczeniem medycznym.', lastUpdated:'Ostatnia aktualizacja: {date}' },
 };
 
+const progressCatalogs: Record<LanguageCode, Catalog> = {
+  en: {
+    weekPeriod: 'Week', monthPeriod: 'Month', yearPeriod: 'Year', previousPeriod: 'Previous period', nextPeriod: 'Next period', backToCurrent: 'Current period',
+    periodGoalProgress: '{count} of {goal} workout days', goalRemaining: 'Workout days to goal', calendarDaysRemaining: 'Calendar days left', expectedByToday: 'Expected by today', paceStatus: 'Pace status', onPace: 'On pace', aheadOfPace: '{count} ahead', behindPace: '{count} behind', trackingStarts: 'Tracking starts {date}',
+    progressExplanationTitle: 'How goals are calculated', progressExplanation: 'Period goals use the weekly goal that applied on each day. The current period separates the full target from the pace expected through today. Days before tracking began are excluded, and one calendar day counts at most once.', showExplanation: 'How this works', hideExplanation: 'Hide explanation', periodNotTracked: 'This profile was not tracked in this period.', weeklyPace: 'Weekly pace', notTracked: 'Not tracked',
+  },
+  zh: {
+    weekPeriod: '周', monthPeriod: '月', yearPeriod: '年', previousPeriod: '上一周期', nextPeriod: '下一周期', backToCurrent: '当前周期',
+    periodGoalProgress: '{goal} 个训练日中已完成 {count} 个', goalRemaining: '距目标还差的训练日', calendarDaysRemaining: '剩余日历天数', expectedByToday: '截至今天应完成', paceStatus: '进度状态', onPace: '进度正常', aheadOfPace: '领先 {count} 天', behindPace: '落后 {count} 天', trackingStarts: '从 {date} 开始记录',
+    progressExplanationTitle: '目标如何计算', progressExplanation: '周期目标根据每天当时适用的每周目标计算。当前周期会区分完整目标和截至今天应达到的进度。开始记录前的日期不计入，同一自然日最多计一次。', showExplanation: '查看计算方式', hideExplanation: '隐藏说明', periodNotTracked: '此周期未记录该档案。', weeklyPace: '每周进度', notTracked: '未记录',
+  },
+  hi: {
+    weekPeriod: 'सप्ताह', monthPeriod: 'महीना', yearPeriod: 'वर्ष', previousPeriod: 'पिछली अवधि', nextPeriod: 'अगली अवधि', backToCurrent: 'मौजूदा अवधि',
+    periodGoalProgress: '{goal} में से {count} कसरत के दिन', goalRemaining: 'लक्ष्य तक बाकी कसरत के दिन', calendarDaysRemaining: 'बाकी कैलेंडर दिन', expectedByToday: 'आज तक अपेक्षित', paceStatus: 'गति की स्थिति', onPace: 'लक्ष्य के अनुरूप', aheadOfPace: '{count} दिन आगे', behindPace: '{count} दिन पीछे', trackingStarts: 'ट्रैकिंग {date} से शुरू',
+    progressExplanationTitle: 'लक्ष्य कैसे गिने जाते हैं', progressExplanation: 'अवधि का लक्ष्य हर दिन लागू साप्ताहिक लक्ष्य से बनता है। वर्तमान अवधि में पूरा लक्ष्य और आज तक अपेक्षित गति अलग दिखाई जाती है। ट्रैकिंग शुरू होने से पहले के दिन शामिल नहीं होते, और एक कैलेंडर दिन अधिकतम एक बार गिना जाता है।', showExplanation: 'यह कैसे काम करता है', hideExplanation: 'विवरण छिपाएँ', periodNotTracked: 'इस अवधि में इस प्रोफ़ाइल को ट्रैक नहीं किया गया।', weeklyPace: 'साप्ताहिक गति', notTracked: 'ट्रैक नहीं किया गया',
+  },
+  es: {
+    weekPeriod: 'Semana', monthPeriod: 'Mes', yearPeriod: 'Año', previousPeriod: 'Periodo anterior', nextPeriod: 'Periodo siguiente', backToCurrent: 'Periodo actual',
+    periodGoalProgress: '{count} de {goal} días de entrenamiento', goalRemaining: 'Días de entrenamiento restantes', calendarDaysRemaining: 'Días naturales restantes', expectedByToday: 'Esperado hasta hoy', paceStatus: 'Ritmo', onPace: 'Al ritmo previsto', aheadOfPace: '{count} días por delante', behindPace: '{count} días por detrás', trackingStarts: 'El seguimiento empieza el {date}',
+    progressExplanationTitle: 'Cómo se calculan los objetivos', progressExplanation: 'Los objetivos de cada periodo usan el objetivo semanal que correspondía a cada día. El periodo actual separa el objetivo completo del ritmo esperado hasta hoy. Se excluyen los días anteriores al inicio del seguimiento y cada día natural cuenta como máximo una vez.', showExplanation: 'Cómo funciona', hideExplanation: 'Ocultar explicación', periodNotTracked: 'Este perfil no tuvo seguimiento en este periodo.', weeklyPace: 'Ritmo semanal', notTracked: 'Sin seguimiento',
+  },
+  fr: {
+    weekPeriod: 'Semaine', monthPeriod: 'Mois', yearPeriod: 'Année', previousPeriod: 'Période précédente', nextPeriod: 'Période suivante', backToCurrent: 'Période actuelle',
+    periodGoalProgress: '{count} jours d’entraînement sur {goal}', goalRemaining: 'Jours d’entraînement restants', calendarDaysRemaining: 'Jours calendaires restants', expectedByToday: 'Attendu à ce jour', paceStatus: 'Rythme', onPace: 'Dans le rythme', aheadOfPace: '{count} jours d’avance', behindPace: '{count} jours de retard', trackingStarts: 'Le suivi commence le {date}',
+    progressExplanationTitle: 'Calcul des objectifs', progressExplanation: 'Les objectifs de période utilisent l’objectif hebdomadaire applicable à chaque jour. La période actuelle distingue l’objectif total du rythme attendu à ce jour. Les jours avant le début du suivi sont exclus et un jour calendaire ne compte qu’une fois au maximum.', showExplanation: 'Comprendre le calcul', hideExplanation: 'Masquer l’explication', periodNotTracked: 'Ce profil n’a pas été suivi pendant cette période.', weeklyPace: 'Rythme hebdomadaire', notTracked: 'Non suivi',
+  },
+  bn: {
+    weekPeriod: 'সপ্তাহ', monthPeriod: 'মাস', yearPeriod: 'বছর', previousPeriod: 'আগের সময়কাল', nextPeriod: 'পরের সময়কাল', backToCurrent: 'বর্তমান সময়কাল',
+    periodGoalProgress: '{goal} দিনের লক্ষ্যে {count} ব্যায়ামের দিন', goalRemaining: 'লক্ষ্যে বাকি ব্যায়ামের দিন', calendarDaysRemaining: 'বাকি ক্যালেন্ডার দিন', expectedByToday: 'আজ পর্যন্ত প্রত্যাশিত', paceStatus: 'গতির অবস্থা', onPace: 'সঠিক গতিতে', aheadOfPace: '{count} দিন এগিয়ে', behindPace: '{count} দিন পিছিয়ে', trackingStarts: 'ট্র্যাকিং শুরু {date}',
+    progressExplanationTitle: 'লক্ষ্য যেভাবে গণনা হয়', progressExplanation: 'প্রতিটি দিনের জন্য কার্যকর সাপ্তাহিক লক্ষ্য দিয়ে সময়কালের লক্ষ্য গণনা হয়। বর্তমান সময়কালে পূর্ণ লক্ষ্য ও আজ পর্যন্ত প্রত্যাশিত গতি আলাদা দেখানো হয়। ট্র্যাকিং শুরুর আগের দিন বাদ যায় এবং একটি ক্যালেন্ডার দিন সর্বোচ্চ একবার গণনা হয়।', showExplanation: 'এটি যেভাবে কাজ করে', hideExplanation: 'ব্যাখ্যা লুকান', periodNotTracked: 'এই সময়কালে এই প্রোফাইল ট্র্যাক করা হয়নি।', weeklyPace: 'সাপ্তাহিক গতি', notTracked: 'ট্র্যাক করা হয়নি',
+  },
+  pt: {
+    weekPeriod: 'Semana', monthPeriod: 'Mês', yearPeriod: 'Ano', previousPeriod: 'Período anterior', nextPeriod: 'Próximo período', backToCurrent: 'Período atual',
+    periodGoalProgress: '{count} de {goal} dias de treino', goalRemaining: 'Dias de treino restantes', calendarDaysRemaining: 'Dias do calendário restantes', expectedByToday: 'Esperado até hoje', paceStatus: 'Ritmo', onPace: 'No ritmo esperado', aheadOfPace: '{count} dias à frente', behindPace: '{count} dias atrás', trackingStarts: 'O acompanhamento começa em {date}',
+    progressExplanationTitle: 'Como as metas são calculadas', progressExplanation: 'As metas do período usam a meta semanal válida em cada dia. O período atual separa a meta total do ritmo esperado até hoje. Dias anteriores ao início do acompanhamento são excluídos, e cada dia do calendário conta no máximo uma vez.', showExplanation: 'Como funciona', hideExplanation: 'Ocultar explicação', periodNotTracked: 'Este perfil não foi acompanhado neste período.', weeklyPace: 'Ritmo semanal', notTracked: 'Não acompanhado',
+  },
+  ru: {
+    weekPeriod: 'Неделя', monthPeriod: 'Месяц', yearPeriod: 'Год', previousPeriod: 'Предыдущий период', nextPeriod: 'Следующий период', backToCurrent: 'Текущий период',
+    periodGoalProgress: '{count} из {goal} дней тренировок', goalRemaining: 'Дней тренировок до цели', calendarDaysRemaining: 'Календарных дней осталось', expectedByToday: 'Ожидалось к сегодня', paceStatus: 'Темп', onPace: 'По плану', aheadOfPace: 'Опережение: {count}', behindPace: 'Отставание: {count}', trackingStarts: 'Учёт с {date}',
+    progressExplanationTitle: 'Как рассчитываются цели', progressExplanation: 'Цель периода складывается из недельных целей, действовавших в каждый день. Для текущего периода отдельно показаны полная цель и ожидаемый результат к сегодня. Дни до начала учёта исключены, а каждый календарный день учитывается не более одного раза.', showExplanation: 'Как это работает', hideExplanation: 'Скрыть пояснение', periodNotTracked: 'В этом периоде профиль не отслеживался.', weeklyPace: 'Недельный темп', notTracked: 'Нет данных',
+  },
+  id: {
+    weekPeriod: 'Minggu', monthPeriod: 'Bulan', yearPeriod: 'Tahun', previousPeriod: 'Periode sebelumnya', nextPeriod: 'Periode berikutnya', backToCurrent: 'Periode saat ini',
+    periodGoalProgress: '{count} dari {goal} hari latihan', goalRemaining: 'Hari latihan tersisa untuk target', calendarDaysRemaining: 'Sisa hari kalender', expectedByToday: 'Target hingga hari ini', paceStatus: 'Status laju', onPace: 'Sesuai laju', aheadOfPace: '{count} hari lebih cepat', behindPace: '{count} hari tertinggal', trackingStarts: 'Pelacakan dimulai {date}',
+    progressExplanationTitle: 'Cara target dihitung', progressExplanation: 'Target periode memakai target mingguan yang berlaku pada setiap hari. Periode saat ini memisahkan target penuh dari laju yang diharapkan hingga hari ini. Hari sebelum pelacakan dimulai tidak dihitung, dan satu hari kalender paling banyak dihitung sekali.', showExplanation: 'Cara kerjanya', hideExplanation: 'Sembunyikan penjelasan', periodNotTracked: 'Profil ini tidak dilacak pada periode ini.', weeklyPace: 'Laju mingguan', notTracked: 'Tidak dilacak',
+  },
+  de: {
+    weekPeriod: 'Woche', monthPeriod: 'Monat', yearPeriod: 'Jahr', previousPeriod: 'Vorheriger Zeitraum', nextPeriod: 'Nächster Zeitraum', backToCurrent: 'Aktueller Zeitraum',
+    periodGoalProgress: '{count} von {goal} Trainingstagen', goalRemaining: 'Verbleibende Trainingstage', calendarDaysRemaining: 'Verbleibende Kalendertage', expectedByToday: 'Bis heute erwartet', paceStatus: 'Tempo', onPace: 'Im Soll', aheadOfPace: '{count} Tage voraus', behindPace: '{count} Tage zurück', trackingStarts: 'Erfassung beginnt am {date}',
+    progressExplanationTitle: 'So werden Ziele berechnet', progressExplanation: 'Zeitraumziele verwenden das Wochenziel, das am jeweiligen Tag galt. Im aktuellen Zeitraum werden das Gesamtziel und der bis heute erwartete Stand getrennt angezeigt. Tage vor Beginn der Erfassung zählen nicht, und jeder Kalendertag wird höchstens einmal gezählt.', showExplanation: 'So funktioniert es', hideExplanation: 'Erklärung ausblenden', periodNotTracked: 'Dieses Profil wurde in diesem Zeitraum nicht erfasst.', weeklyPace: 'Wochentempo', notTracked: 'Nicht erfasst',
+  },
+  ja: {
+    weekPeriod: '週', monthPeriod: '月', yearPeriod: '年', previousPeriod: '前の期間', nextPeriod: '次の期間', backToCurrent: '現在の期間',
+    periodGoalProgress: '{goal}日の目標中{count}日運動', goalRemaining: '目標までの残り運動日数', calendarDaysRemaining: '残り暦日', expectedByToday: '今日までの目安', paceStatus: 'ペース状況', onPace: '予定どおり', aheadOfPace: '{count}日先行', behindPace: '{count}日遅れ', trackingStarts: '{date}から記録開始',
+    progressExplanationTitle: '目標の計算方法', progressExplanation: '期間目標は、各日に適用されていた週間目標から計算します。現在の期間では、全期間の目標と今日までの目安を分けて表示します。記録開始前の日は除外され、同じ日が2回以上数えられることはありません。', showExplanation: '計算方法を見る', hideExplanation: '説明を隠す', periodNotTracked: 'この期間はこのプロフィールを記録していません。', weeklyPace: '週間ペース', notTracked: '記録なし',
+  },
+  tr: {
+    weekPeriod: 'Hafta', monthPeriod: 'Ay', yearPeriod: 'Yıl', previousPeriod: 'Önceki dönem', nextPeriod: 'Sonraki dönem', backToCurrent: 'Güncel dönem',
+    periodGoalProgress: 'Dönem hedefi: {count} / {goal} antrenman günü', goalRemaining: 'Hedefe kalan antrenman günü', calendarDaysRemaining: 'Kalan takvim günü', expectedByToday: 'Bugüne kadar beklenen', paceStatus: 'Tempo durumu', onPace: 'Planlanan tempoda', aheadOfPace: '{count} gün önde', behindPace: '{count} gün geride', trackingStarts: 'Takip başlangıcı: {date}',
+    progressExplanationTitle: 'Hedefler nasıl hesaplanır?', progressExplanation: 'Dönem hedefleri, her gün için o tarihte geçerli olan haftalık hedefe göre hesaplanır. Güncel dönemde tam hedef ile bugüne kadar beklenen tempo ayrı gösterilir. Takip başlamadan önceki günler dahil edilmez ve bir takvim günü en fazla bir kez sayılır.', showExplanation: 'Nasıl çalışır?', hideExplanation: 'Açıklamayı gizle', periodNotTracked: 'Bu profil bu dönemde takip edilmedi.', weeklyPace: 'Haftalık tempo', notTracked: 'Takip edilmedi',
+  },
+  vi: {
+    weekPeriod: 'Tuần', monthPeriod: 'Tháng', yearPeriod: 'Năm', previousPeriod: 'Kỳ trước', nextPeriod: 'Kỳ sau', backToCurrent: 'Kỳ hiện tại',
+    periodGoalProgress: '{count}/{goal} ngày tập', goalRemaining: 'Số ngày tập còn lại để đạt mục tiêu', calendarDaysRemaining: 'Số ngày theo lịch còn lại', expectedByToday: 'Mức dự kiến đến hôm nay', paceStatus: 'Trạng thái tiến độ', onPace: 'Đúng tiến độ', aheadOfPace: 'Nhanh hơn {count} ngày', behindPace: 'Chậm hơn {count} ngày', trackingStarts: 'Bắt đầu theo dõi từ {date}',
+    progressExplanationTitle: 'Cách tính mục tiêu', progressExplanation: 'Mục tiêu của kỳ dùng mục tiêu tuần áp dụng cho từng ngày. Kỳ hiện tại tách mục tiêu đầy đủ khỏi tiến độ dự kiến đến hôm nay. Các ngày trước khi bắt đầu theo dõi không được tính và mỗi ngày theo lịch chỉ được tính tối đa một lần.', showExplanation: 'Cách hoạt động', hideExplanation: 'Ẩn giải thích', periodNotTracked: 'Hồ sơ này không được theo dõi trong kỳ này.', weeklyPace: 'Tiến độ tuần', notTracked: 'Không theo dõi',
+  },
+  ko: {
+    weekPeriod: '주', monthPeriod: '월', yearPeriod: '년', previousPeriod: '이전 기간', nextPeriod: '다음 기간', backToCurrent: '현재 기간',
+    periodGoalProgress: '목표 {goal}일 중 {count}일 운동', goalRemaining: '목표까지 남은 운동일', calendarDaysRemaining: '남은 달력 일수', expectedByToday: '오늘까지 예상', paceStatus: '진행 상태', onPace: '예정대로', aheadOfPace: '{count}일 앞섬', behindPace: '{count}일 뒤처짐', trackingStarts: '{date}부터 기록',
+    progressExplanationTitle: '목표 계산 방식', progressExplanation: '기간 목표는 각 날짜에 적용된 주간 목표를 사용합니다. 현재 기간은 전체 목표와 오늘까지 기대되는 진행 속도를 구분해 표시합니다. 기록 시작 전 날짜는 제외되며, 같은 날짜는 최대 한 번만 계산됩니다.', showExplanation: '계산 방식 보기', hideExplanation: '설명 숨기기', periodNotTracked: '이 기간에는 이 프로필을 기록하지 않았습니다.', weeklyPace: '주간 진행', notTracked: '기록 없음',
+  },
+  it: {
+    weekPeriod: 'Settimana', monthPeriod: 'Mese', yearPeriod: 'Anno', previousPeriod: 'Periodo precedente', nextPeriod: 'Periodo successivo', backToCurrent: 'Periodo corrente',
+    periodGoalProgress: '{count} giorni di allenamento su {goal}', goalRemaining: 'Giorni di allenamento mancanti', calendarDaysRemaining: 'Giorni di calendario rimasti', expectedByToday: 'Previsti entro oggi', paceStatus: 'Stato del ritmo', onPace: 'In linea', aheadOfPace: '{count} giorni avanti', behindPace: '{count} giorni indietro', trackingStarts: 'Il monitoraggio inizia il {date}',
+    progressExplanationTitle: 'Come vengono calcolati gli obiettivi', progressExplanation: 'Gli obiettivi del periodo usano l’obiettivo settimanale valido per ciascun giorno. Nel periodo corrente, l’obiettivo totale è separato dal ritmo previsto entro oggi. I giorni precedenti all’inizio del monitoraggio sono esclusi e ogni giorno di calendario viene contato al massimo una volta.', showExplanation: 'Come funziona', hideExplanation: 'Nascondi spiegazione', periodNotTracked: 'Questo profilo non è stato monitorato in questo periodo.', weeklyPace: 'Ritmo settimanale', notTracked: 'Non monitorato',
+  },
+  pl: {
+    weekPeriod: 'Tydzień', monthPeriod: 'Miesiąc', yearPeriod: 'Rok', previousPeriod: 'Poprzedni okres', nextPeriod: 'Następny okres', backToCurrent: 'Bieżący okres',
+    periodGoalProgress: '{count} z {goal} dni treningowych', goalRemaining: 'Dni treningowe do celu', calendarDaysRemaining: 'Pozostałe dni kalendarzowe', expectedByToday: 'Oczekiwane do dziś', paceStatus: 'Tempo realizacji', onPace: 'Zgodnie z planem', aheadOfPace: '{count} dni do przodu', behindPace: '{count} dni do tyłu', trackingStarts: 'Śledzenie od {date}',
+    progressExplanationTitle: 'Jak obliczamy cele', progressExplanation: 'Cele okresu uwzględniają cel tygodniowy obowiązujący każdego dnia. Dla bieżącego okresu pełny cel jest pokazany oddzielnie od tempa oczekiwanego do dziś. Dni przed rozpoczęciem śledzenia są pomijane, a każdy dzień kalendarzowy liczy się najwyżej raz.', showExplanation: 'Jak to działa', hideExplanation: 'Ukryj wyjaśnienie', periodNotTracked: 'Ten profil nie był śledzony w tym okresie.', weeklyPace: 'Tempo tygodniowe', notTracked: 'Nie śledzono',
+  },
+};
+
 const legalLinkCatalogs: Record<LanguageCode, Catalog> = {
   en: { support: 'Support', openPrivacyPolicy: 'View full privacy policy' },
   zh: { support: '支持', openPrivacyPolicy: '查看完整隐私政策' },
@@ -104,7 +190,7 @@ const legalLinkCatalogs: Record<LanguageCode, Catalog> = {
 };
 
 export function translate(language: LanguageCode, key: TranslationKey, params?: Record<string, string | number>): string {
-  let value = legalLinkCatalogs[language]?.[key] ?? supplementalCatalogs[language]?.[key] ?? catalogs[language]?.[key] ?? en[key];
+  let value = progressCatalogs[language]?.[key] ?? legalLinkCatalogs[language]?.[key] ?? supplementalCatalogs[language]?.[key] ?? catalogs[language]?.[key] ?? en[key];
   if (params) for (const [name, replacement] of Object.entries(params)) value = value.replaceAll(`{${name}}`, String(replacement));
   return value;
 }

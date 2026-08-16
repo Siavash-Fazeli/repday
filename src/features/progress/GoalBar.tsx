@@ -11,8 +11,8 @@ export function GoalBar({ percentage, label }: { percentage: number; label: stri
   return (
     <View style={styles.wrapper} accessibilityLabel={`${label}, ${percentage}%`}>
       <View style={styles.labels}>
-        <AppText variant="caption" muted>{label}</AppText>
-        <AppText variant="label" style={{ color: colors.primary }}>{percentage}%{percentage > 100 ? ` · ${t('goalExceeded')}` : ''}</AppText>
+        <AppText variant="caption" muted style={styles.label}>{label}</AppText>
+        <AppText variant="label" style={[styles.percentage, { color: colors.primary }]}>{percentage}%{percentage > 100 ? ` · ${t('goalExceeded')}` : ''}</AppText>
       </View>
       <View style={[styles.track, { backgroundColor: colors.surfaceMuted, borderRadius: radius.pill }]}>
         <View style={[styles.fill, { backgroundColor: colors.primary, borderRadius: radius.pill, width }]} />
@@ -24,6 +24,8 @@ export function GoalBar({ percentage, label }: { percentage: number; label: stri
 const styles = StyleSheet.create({
   wrapper: { gap: 7 },
   labels: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
+  label: { flex: 1 },
+  percentage: { flexShrink: 0 },
   track: { height: 9, overflow: 'hidden' },
   fill: { height: '100%' },
 });

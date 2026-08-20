@@ -61,7 +61,9 @@ export async function restoreBackup(db: SQLiteDatabase, backup: RepDayBackup): P
   const normalized = validateBackup(backup);
   await db.withTransactionAsync(async () => {
     await db.runAsync('DELETE FROM profiles');
-    await db.runAsync('DELETE FROM application_settings');
+    // Restoring profile data should not reset device-level choices such as
+    // the app language and workout reminder preference.
+    await db.runAsync('DELETE FROM application_settings WHERE key = ?', SELECTED_PROFILE_KEY);
 
     for (const profile of normalized.profiles) {
       await db.runAsync(

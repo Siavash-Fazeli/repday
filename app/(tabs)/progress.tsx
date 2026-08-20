@@ -10,7 +10,8 @@ import { Screen } from '@/components/Screen';
 import { Surface } from '@/components/Surface';
 import { createRepositories } from '@/database/repositories';
 import { useProfiles } from '@/features/profiles/ProfileContext';
-import { GoalBar } from '@/features/progress/GoalBar';
+import { ActivityChart } from '@/features/progress/ActivityChart';
+import { GoalDial } from '@/features/progress/GoalDial';
 import {
   boundsForPeriod,
   calculateProgressPeriodStats,
@@ -33,11 +34,21 @@ const PERIODS: { value: ProgressPeriod; label: 'weekPeriod' | 'monthPeriod' | 'y
 
 function Counts({ stats }: { stats: PeriodStats }) {
   const { t } = useI18n();
+  const { colors, radius } = useAppTheme();
+  const metrics = [
+    { value: stats.workoutDays, label: t('workoutDays'), icon: 'flame-outline' as const, color: colors.primary, background: colors.primarySoft },
+    { value: stats.strengthDays, label: t('strength'), icon: 'barbell-outline' as const, color: colors.strength, background: `${colors.strength}18` },
+    { value: stats.cardioDays, label: t('cardio'), icon: 'heart-outline' as const, color: colors.cardio, background: `${colors.cardio}18` },
+  ];
   return (
     <View style={styles.counts}>
-      <View style={styles.metric}><AppText variant="heading">{stats.workoutDays}</AppText><AppText variant="caption" muted>{t('workoutDays')}</AppText></View>
-      <View style={styles.metric}><AppText variant="title">{stats.strengthDays}</AppText><AppText variant="caption" muted>{t('strength')}</AppText></View>
-      <View style={styles.metric}><AppText variant="title">{stats.cardioDays}</AppText><AppText variant="caption" muted>{t('cardio')}</AppText></View>
+      {metrics.map((metric) => (
+        <View key={metric.label} style={[styles.metric, { backgroundColor: metric.background, borderRadius: radius.md }]}>
+          <Ionicons name={metric.icon} size={20} color={metric.color} />
+          <AppText variant="title" style={{ color: metric.color }}>{metric.value}</AppText>
+          <AppText variant="caption" numberOfLines={2} style={{ color: metric.color }}>{metric.label}</AppText>
+        </View>
+      ))}
     </View>
   );
 }
@@ -193,11 +204,24 @@ export default function ProgressScreen() {
               {t('trackingStarts', { date: formatDisplayDate(stats.activeStart, { day: 'numeric', month: 'long', year: 'numeric' }, locale) })}
             </AppText>
           ) : null}
+          <View style={styles.heroRow}>
+            <GoalDial
+              percentage={stats.goalPercentage}
+              pacePercentage={stats.totalGoal > 0 ? Math.round((stats.paceGoal / stats.totalGoal) * 100) : 0}
+              workoutDays={stats.workoutDays}
+              goal={stats.totalGoal}
+              accessibilityLabel={t('periodGoalProgress', { count: stats.workoutDays, goal: stats.totalGoal })}
+            />
+            <View style={styles.heroCopy}>
+              <View style={[styles.pacePill, { backgroundColor: `${paceColor}18`, borderColor: `${paceColor}55`, borderRadius: radius.pill }]}>
+                <Ionicons name={stats.paceDifference >= 0 ? 'trending-up' : 'trending-down'} size={17} color={paceColor} />
+                <AppText variant="caption" style={{ color: paceColor, fontWeight: '700', flexShrink: 1 }}>{paceText}</AppText>
+              </View>
+              <AppText variant="label">{t('periodGoalProgress', { count: stats.workoutDays, goal: stats.totalGoal })}</AppText>
+              {stats.current ? <AppText variant="caption" muted>{t('expectedByToday')}: {number(stats.paceGoal)}</AppText> : null}
+            </View>
+          </View>
           <Counts stats={stats} />
-          <GoalBar
-            percentage={stats.goalPercentage}
-            label={t('periodGoalProgress', { count: stats.workoutDays, goal: stats.totalGoal })}
-          />
           <View style={[styles.details, { borderTopColor: colors.border }]}>
             <ExtraMetric label={t('goalRemaining')} value={number(stats.remainingGoal)} />
             {stats.current ? <ExtraMetric label={t('calendarDaysRemaining')} value={number(stats.remainingCalendarDays)} /> : null}
@@ -212,6 +236,17 @@ export default function ProgressScreen() {
           <AppText muted style={styles.center}>{t('periodNotTracked')}</AppText>
         </Surface>
       )}
+
+      {stats.active ? (
+        <ActivityChart
+          entries={entries}
+          period={period}
+          periodStart={stats.periodStart}
+          periodEnd={stats.periodEnd}
+          trackingStart={selectedProfile.trackingStartDate}
+          today={today}
+        />
+      ) : null}
 
       {period === 'year' && stats.active ? (
         <YearHeatmap
@@ -252,8 +287,11 @@ const styles = StyleSheet.create({
   arrow: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   center: { textAlign: 'center' },
   card: { gap: 18 },
-  counts: { flexDirection: 'row', alignItems: 'flex-end' },
-  metric: { flex: 1, gap: 2 },
+  heroRow: { flexDirection: 'row', alignItems: 'center', gap: 18 },
+  heroCopy: { flex: 1, gap: 9 },
+  pacePill: { alignSelf: 'flex-start', minHeight: 34, flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, paddingHorizontal: 10, paddingVertical: 6 },
+  counts: { flexDirection: 'row', gap: 8 },
+  metric: { flex: 1, minWidth: 0, minHeight: 92, justifyContent: 'center', gap: 2, paddingHorizontal: 10, paddingVertical: 10 },
   details: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 14, gap: 12 },
   extra: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   extraLabel: { flex: 1 },

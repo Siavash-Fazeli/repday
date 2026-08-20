@@ -2,7 +2,7 @@ import { WorkoutEntry } from '@/types/domain';
 import { addDays, parseDateKey } from '@/utils/date';
 
 const WEEK_WIDTH = 16;
-const DAY_LABEL_WIDTH = 34;
+const DAY_LABEL_WIDTH = 0;
 
 export function buildHeatmapWeeks(year: number): (string | null)[][] {
   const start = `${year}-01-01`;
@@ -42,4 +42,15 @@ export function heatmapWeekdayLabels(locale: string): string[] {
     calendar: 'gregory',
     weekday: 'short',
   }).format(new Date(2024, 0, 1 + index, 12)));
+}
+
+export function heatmapMonthLabels(weeks: (string | null)[][], locale: string): (string | null)[] {
+  return weeks.map((week) => {
+    const firstOfMonth = week.find((date) => date?.endsWith('-01'));
+    if (!firstOfMonth) return null;
+    return new Intl.DateTimeFormat(locale, {
+      calendar: 'gregory',
+      month: 'short',
+    }).format(parseDateKey(firstOfMonth));
+  });
 }

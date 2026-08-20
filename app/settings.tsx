@@ -1,5 +1,5 @@
 import Constants from 'expo-constants';
-import { Alert, Linking, StyleSheet, View } from 'react-native';
+import { Alert, Linking, StyleSheet, Switch, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 
@@ -10,9 +10,11 @@ import { Surface } from '@/components/Surface';
 import { SUPPORT_URL } from '@/constants/legalLinks';
 import { createRepositories } from '@/database/repositories';
 import { useProfiles } from '@/features/profiles/ProfileContext';
+import { useReminders } from '@/features/reminders/ReminderContext';
 import { MAX_PROFILES } from '@/features/profiles/profileValidation';
 import { useI18n } from '@/i18n/I18nContext';
 import { languageInfo } from '@/i18n/translations';
+import { useAppTheme } from '@/theme/theme';
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return <View style={styles.section}><AppText variant="label" muted style={styles.sectionTitle}>{title}</AppText><Surface style={styles.card}>{children}</Surface></View>;
@@ -22,7 +24,23 @@ export default function SettingsScreen() {
   const db = useSQLiteContext();
   const repositories = createRepositories(db);
   const { profiles, selectedProfile, reloadProfiles } = useProfiles();
+  const { enabled: remindersEnabled, ready: remindersReady, setEnabled: setRemindersEnabled, refresh: refreshReminders } = useReminders();
   const { language, preference, t } = useI18n();
+  const { colors } = useAppTheme();
+
+  const toggleReminders = async () => {
+    try {
+      const allowed = await setRemindersEnabled(!remindersEnabled);
+      if (!allowed) {
+        Alert.alert(t('notificationPermissionDenied'), t('notificationPermissionHelp'), [
+          { text: t('cancel'), style: 'cancel' },
+          { text: t('openSettings'), onPress: () => void Linking.openSettings() },
+        ]);
+      }
+    } catch {
+      Alert.alert(t('error'), t('tryAgain'));
+    }
+  };
 
   const openSupport = () => {
     void Linking.openURL(SUPPORT_URL).catch(() => {
@@ -40,11 +58,13 @@ export default function SettingsScreen() {
             if (kind === 'workouts') {
               await repositories.workouts.reset(selectedProfile.id);
               await reloadProfiles();
+              void refreshReminders();
             } else if (kind === 'body') {
               await repositories.measurements.reset(selectedProfile.id);
             } else {
               await repositories.resetAllForProfile(selectedProfile.id);
               await reloadProfiles();
+              void refreshReminders();
             }
           } catch (error) {
             Alert.alert(t('error'), error instanceof Error ? error.message : t('tryAgain'));
@@ -70,6 +90,16 @@ export default function SettingsScreen() {
       </Section>
 
       <Section title={t('application')}>
+        <SettingsRow
+          icon="notifications-outline"
+          label={t('dailyReminder')}
+          detail={t('dailyReminderDetail')}
+          accessibilityRole="switch"
+          checked={remindersEnabled}
+          disabled={!remindersReady}
+          onPress={() => void toggleReminders()}
+          accessory={<Switch value={remindersEnabled} disabled={!remindersReady} trackColor={{ false: colors.border, true: colors.primarySoft }} thumbColor={remindersEnabled ? colors.primary : colors.textMuted} />}
+        />
         <SettingsRow icon="language-outline" label={t('language')} detail={`${languageInfo(language).flag} ${preference === 'system' ? t('systemDefault') : languageInfo(language).nativeName}`} onPress={() => router.push('/language' as never)} />
         <SettingsRow icon="shield-checkmark-outline" label={t('privacyData')} onPress={() => router.push('/privacy' as never)} />
         <SettingsRow icon="help-buoy-outline" label={t('support')} onPress={openSupport} />

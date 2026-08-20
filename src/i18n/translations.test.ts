@@ -28,6 +28,21 @@ const progressKeys = [
   'notTracked',
 ] satisfies readonly TranslationKey[];
 
+const reminderKeys = [
+  'reminders',
+  'dailyReminder',
+  'dailyReminderDetail',
+  'reminderPermissionTitle',
+  'reminderPermissionMessage',
+  'enableReminders',
+  'notNow',
+  'notificationPermissionDenied',
+  'notificationPermissionHelp',
+  'openSettings',
+  'notificationTitle',
+  'notificationBody',
+] satisfies readonly TranslationKey[];
+
 describe('localization catalog', () => {
   it('contains 16 unique left-to-right languages with native labels and flags', () => {
     expect(LANGUAGES).toHaveLength(16);
@@ -66,6 +81,18 @@ describe('localization catalog', () => {
 
       for (const item of LANGUAGES) {
         const value = translate(item.code, key, params);
+        expect(value.length).toBeGreaterThan(0);
+        if (item.code !== 'en') expect(value).not.toBe(english);
+      }
+    }
+  });
+
+  it('localizes reminder settings and notification copy in all 16 languages', () => {
+    for (const key of reminderKeys) {
+      const english = translate('en', key);
+      expect(english.length).toBeGreaterThan(0);
+      for (const item of LANGUAGES) {
+        const value = translate(item.code, key);
         expect(value.length).toBeGreaterThan(0);
         if (item.code !== 'en') expect(value).not.toBe(english);
       }

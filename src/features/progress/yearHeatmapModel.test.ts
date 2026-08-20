@@ -5,6 +5,7 @@ import {
   buildHeatmapWeeks,
   calculateHeatmapScrollOffset,
   findHeatmapFocusWeek,
+  heatmapMonthLabels,
   heatmapWeekdayLabels,
 } from './yearHeatmapModel';
 
@@ -49,7 +50,7 @@ describe('year heatmap model', () => {
   it('clamps automatic scrolling to the available horizontal range', () => {
     expect(calculateHeatmapScrollOffset(0, 320, 882)).toBe(0);
     expect(calculateHeatmapScrollOffset(32, 320, 882)).toBeGreaterThan(0);
-    expect(calculateHeatmapScrollOffset(52, 320, 882)).toBe(562);
+    expect(calculateHeatmapScrollOffset(52, 320, 882)).toBe(560);
     expect(calculateHeatmapScrollOffset(10, 900, 882)).toBe(0);
   });
 
@@ -58,5 +59,12 @@ describe('year heatmap model', () => {
     expect(labels).toHaveLength(7);
     expect(new Set(labels).size).toBe(7);
     expect(labels.every((label) => label.length > 0)).toBe(true);
+  });
+
+  it('places all twelve localized month labels on their starting weeks', () => {
+    const labels = heatmapMonthLabels(buildHeatmapWeeks(2026), 'tr-TR').filter(Boolean);
+    expect(labels).toHaveLength(12);
+    expect(labels[0]).toMatch(/oca/i);
+    expect(labels.at(-1)).toMatch(/ara/i);
   });
 });

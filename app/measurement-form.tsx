@@ -5,6 +5,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 
 import { AppButton } from '@/components/AppButton';
 import { AppText } from '@/components/AppText';
+import { DatePickerField } from '@/components/DatePickerField';
 import { FormField } from '@/components/FormField';
 import { Screen } from '@/components/Screen';
 import { Surface } from '@/components/Surface';
@@ -13,7 +14,7 @@ import { estimateBodyFat } from '@/features/body/bodyFat';
 import { MeasurementErrors, validateMeasurement } from '@/features/body/bodyValidation';
 import { useProfiles } from '@/features/profiles/ProfileContext';
 import { BodyMeasurementInput } from '@/types/domain';
-import { todayKey } from '@/utils/date';
+import { parseDateKey, todayKey } from '@/utils/date';
 import { useAppTheme } from '@/theme/theme';
 import { useI18n } from '@/i18n/I18nContext';
 
@@ -108,7 +109,7 @@ export default function MeasurementFormScreen() {
     <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Screen contentContainerStyle={styles.content}>
         <AppText muted>{t('measurementHelp')}</AppText>
-        <FormField label={t('date')} value={date} onChangeText={setDate} placeholder="YYYY-MM-DD" error={errors.date} />
+        <DatePickerField label={t('date')} value={date} onChange={setDate} maximumDate={parseDateKey(todayKey())} error={errors.date} />
         <FormField label={t('weight')} value={weight} onChangeText={setWeight} placeholder={t('optional')} keyboardType="decimal-pad" suffix="kg" error={errors.weightKg} />
         <FormField label={t('waist')} value={waist} onChangeText={setWaist} placeholder="85" keyboardType="decimal-pad" suffix="cm" error={errors.waistCm} />
         <FormField label={t('neck')} value={neck} onChangeText={setNeck} placeholder="38" keyboardType="decimal-pad" suffix="cm" error={errors.neckCm} />

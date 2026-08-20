@@ -87,6 +87,7 @@
     "plugins": [
       "expo-router",
       "expo-sqlite",
+      "expo-notifications",
       "expo-document-picker",
       [
         "expo-splash-screen",

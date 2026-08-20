@@ -40,6 +40,8 @@ Your data stays under your control:
 
 RepDay works offline and follows your device's light or dark appearance. You can use the device language or choose one of the supported languages in Settings.
 
+If you choose, RepDay can send an on-device reminder at 22:00 only when no workout is logged for that day. Reminders can be turned off at any time.
+
 ### Apple keywords
 
 workout,fitness,consistency,habit,calendar,cardio,strength,measurements,offline
@@ -74,6 +76,8 @@ Verileriniz sizin kontrolünüzde kalır:
 - Geçmişi sıfırlamak veya yerel profili silmek için uygulama içi kontroller
 
 RepDay çevrimdışı çalışır, cihazın açık veya koyu görünümünü izler. Cihaz dilini kullanabilir veya desteklenen dillerden birini Ayarlar'dan seçebilirsiniz.
+
+İsterseniz RepDay, yalnızca o gün için antrenman kaydı yoksa saat 22.00'de cihaz içi bir hatırlatma gösterebilir. Hatırlatmalar her zaman Ayarlar'dan kapatılabilir.
 
 ### Apple keywords
 

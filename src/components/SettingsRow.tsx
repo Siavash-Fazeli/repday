@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, View } from 'react-native';
+import type { ReactNode } from 'react';
 
 import { AppText } from './AppText';
 import { useAppTheme } from '@/theme/theme';
@@ -11,15 +12,19 @@ interface SettingsRowProps {
   onPress?: () => void;
   danger?: boolean;
   disabled?: boolean;
+  accessory?: ReactNode;
+  accessibilityRole?: 'button' | 'switch';
+  checked?: boolean;
 }
 
-export function SettingsRow({ icon, label, detail, onPress, danger, disabled }: SettingsRowProps) {
+export function SettingsRow({ icon, label, detail, onPress, danger, disabled, accessory, accessibilityRole, checked }: SettingsRowProps) {
   const { colors } = useAppTheme();
   const tint = danger ? colors.danger : colors.text;
   return (
     <Pressable
-      accessibilityRole={onPress ? 'button' : undefined}
+      accessibilityRole={onPress ? (accessibilityRole ?? 'button') : undefined}
       accessibilityLabel={label}
+      accessibilityState={accessibilityRole === 'switch' ? { checked, disabled } : { disabled }}
       disabled={!onPress || disabled}
       onPress={onPress}
       style={({ pressed }) => [styles.row, { opacity: disabled ? 0.4 : pressed ? 0.6 : 1 }]}
@@ -31,7 +36,7 @@ export function SettingsRow({ icon, label, detail, onPress, danger, disabled }: 
         <AppText variant="label" style={{ color: tint }}>{label}</AppText>
         {detail ? <AppText variant="caption" muted>{detail}</AppText> : null}
       </View>
-      {onPress ? <Ionicons name="chevron-forward" size={20} color={colors.textMuted} /> : null}
+      {accessory ? <View pointerEvents="none">{accessory}</View> : onPress ? <Ionicons name="chevron-forward" size={20} color={colors.textMuted} /> : null}
     </Pressable>
   );
 }

@@ -7,12 +7,14 @@ import { AppText } from '@/components/AppText';
 import { Screen } from '@/components/Screen';
 import { Surface } from '@/components/Surface';
 import { useProfiles } from '@/features/profiles/ProfileContext';
+import { useReminders } from '@/features/reminders/ReminderContext';
 import { exportBackup, pickBackup, restoreBackup } from '@/features/settings/backupService';
 import { useI18n } from '@/i18n/I18nContext';
 
 export default function BackupScreen() {
   const db = useSQLiteContext();
   const { reloadProfiles } = useProfiles();
+  const { refresh: refreshReminders } = useReminders();
   const { t } = useI18n();
 
   const showError = (error: unknown) => {
@@ -35,6 +37,7 @@ export default function BackupScreen() {
               try {
                 await restoreBackup(db, backup);
                 await reloadProfiles();
+                void refreshReminders();
                 Alert.alert(t('restoreComplete'), '', [
                   { text: t('done'), onPress: () => router.replace('/') },
                 ]);

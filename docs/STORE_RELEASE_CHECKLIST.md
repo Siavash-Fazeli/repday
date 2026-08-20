@@ -1,6 +1,6 @@
 # Store release checklist
 
-Last reviewed against the official Apple, Google Play, and Expo requirements on August 14, 2026.
+Last reviewed against the official Apple, Google Play, and Expo requirements on August 20, 2026.
 
 RepDay is a local-first health-and-fitness app. It has no online account, backend, advertising, analytics, tracking, or automatic cloud sync. Store declarations must be rechecked if the shipping build changes.
 
@@ -18,6 +18,7 @@ RepDay is a local-first health-and-fitness app. It has no online account, backen
 - Broad storage and overlay permissions are explicitly removed from the Android manifest. Backup import/export uses the system document picker and share sheet.
 - Apple non-exempt encryption is set to `false`; RepDay uses only operating-system HTTPS handling for its public links.
 - Apple privacy-manifest reasons used by React Native and Expo modules are declared. Tracking is `false` and collected data types are empty.
+- Optional workout reminders use scheduled local notifications only. RepDay does not register a push token or use an Expo, Apple, or Google push server. Permission is requested after an in-app explanation and reminders can be disabled in Settings.
 - The native launch screen is a short, theme-aware loading surface. It does not force a delay, advertise, or display third-party photography.
 - Google Play listing assets are prepared at `assets/store/play-icon-512.png` and `assets/store/feature-graphic-1024x500.png`.
 
@@ -70,7 +71,7 @@ If authentication or server-side accounts are added later, implement in-app acco
 ## Final release gate
 
 - Test a production/preview build on at least one recent and one older supported Android device and on a physical iPhone.
-- Test first launch, onboarding, every tab, settings, all destructive confirmations, backup export/import, language switching, light/dark mode, offline operation, and external privacy/support links.
+- Test first launch, onboarding, every tab, native date pickers, settings, the 22:00 local reminder opt-in/out flow, reminder suppression after logging a workout, all destructive confirmations, backup export/import, language switching, light/dark mode, offline operation, and external privacy/support links.
 - Capture store screenshots only from the final release candidate with realistic non-sensitive sample data.
 - Run `pnpm typecheck`, `pnpm lint`, `pnpm test`, `npx expo install --check`, and a production export/build.
 - Recheck the public policy, SDK data practices, permissions, store declarations, target API, and current review rules on the submission date.

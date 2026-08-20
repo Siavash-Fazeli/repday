@@ -7,6 +7,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { migrateDatabase } from '@/database/migrations';
 import { ProfileProvider } from '@/features/profiles/ProfileContext';
+import { ReminderProvider } from '@/features/reminders/ReminderContext';
 import { I18nProvider, useI18n } from '@/i18n/I18nContext';
 import { useAppTheme } from '@/theme/theme';
 
@@ -53,7 +54,9 @@ export default function RootLayout() {
         <SQLiteProvider databaseName="repday.db" onInit={migrateDatabase} useSuspense>
           <I18nProvider>
             <ProfileProvider>
-              <AppNavigator />
+              <ReminderProvider>
+                <AppNavigator />
+              </ReminderProvider>
             </ProfileProvider>
           </I18nProvider>
         </SQLiteProvider>

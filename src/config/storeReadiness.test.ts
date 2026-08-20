@@ -31,7 +31,7 @@ type AppConfig = {
 };
 
 type EasConfig = {
-  cli: { appVersionSource: string };
+  cli: { appVersionSource: string; promptToConfigurePushNotifications: boolean };
   build: {
     development: {
       developmentClient: boolean;
@@ -85,6 +85,11 @@ describe('store release configuration', () => {
     expect(appConfig.expo.plugins.some((plugin) => Array.isArray(plugin) && plugin[0] === 'expo-splash-screen')).toBe(true);
     expect(appConfig.expo.ios.supportsTablet).toBe(false);
     expect(easConfig.submit.production.android.releaseStatus).toBe('draft');
+  });
+
+  it('uses local notifications without enabling the push-credential setup flow', () => {
+    expect(appConfig.expo.plugins).toContain('expo-notifications');
+    expect(easConfig.cli.promptToConfigurePushNotifications).toBe(false);
   });
 
   it('keeps daily development separate from the store application', () => {

@@ -11,6 +11,7 @@ import { Surface } from '@/components/Surface';
 import { createRepositories } from '@/database/repositories';
 import { WorkoutPicker } from '@/features/calendar/WorkoutPicker';
 import { useProfiles } from '@/features/profiles/ProfileContext';
+import { useReminders } from '@/features/reminders/ReminderContext';
 import { WorkoutIcon } from '@/features/workouts/WorkoutIcon';
 import { WorkoutEntry, WorkoutType } from '@/types/domain';
 import { addMonths, calendarGrid, formatMonth, monthBounds, monthKey, parseDateKey, todayKey } from '@/utils/date';
@@ -21,6 +22,7 @@ export default function CalendarScreen() {
   const db = useSQLiteContext();
   const repositories = useMemo(() => createRepositories(db), [db]);
   const { selectedProfile, reloadProfiles } = useProfiles();
+  const { refresh: refreshReminders } = useReminders();
   const { colors, radius } = useAppTheme();
   const { locale, t } = useI18n();
   const [month, setMonth] = useState(monthKey(new Date()));
@@ -53,6 +55,7 @@ export default function CalendarScreen() {
       await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       setSelectedDate(null);
       await load();
+      void refreshReminders();
     } catch (error) {
       Alert.alert(t('error'), error instanceof Error ? error.message : t('tryAgain'));
     }

@@ -12,6 +12,8 @@ All data is stored on the device. RepDay has no backend, remote database, accoun
 - `expo-sqlite` for persistent local data
 - React Context for the selected local profile
 - `react-native-svg` for lightweight trend charts
+- `expo-notifications` for on-device workout reminders; no push service or token registration
+- `@expo/ui` for native date pickers
 - Vitest for pure business-logic tests
 
 ## Features
@@ -19,11 +21,13 @@ All data is stored on the device. RepDay has no backend, remote database, accoun
 - Up to five separate local profiles, with remembered profile selection
 - Monday-first monthly calendar with past-date editing and future-date protection
 - Strength, Cardio, and Strength + Cardio workout days
-- Weekly, monthly, and yearly statistics with goal overachievement
-- Scrollable yearly consistency heatmap
+- Previous/current week, month, and year navigation with full-period goals and current pace kept separate
+- Activity charts, goal dials, and a category-coloured yearly consistency heatmap with visible navigation
 - Historical weight, waist, neck, hip, and estimated body-fat measurements
 - U.S. Navy circumference estimate for male and female profiles
 - Weight, waist, body-fat, and optional hip trends
+- Native calendar pickers for measurement dates
+- Optional local 22:00 workout reminders, skipped when the selected profile already has a workout for that day
 - Transactional, versioned JSON backup and restore
 - Workout-only, body-only, and full-history resets that keep the profile
 - Profile deletion with foreign-key cascading
@@ -58,12 +62,15 @@ Node.js 22.13 or newer is required by Expo SDK 57. Install a current Node.js LTS
 
 ```bash
 pnpm install
-pnpm start
+pnpm dev
 ```
 
-From the Expo terminal, press the platform shortcut or use the direct commands below:
+Open the installed **RepDay Dev** client on the phone and connect to the development server. JavaScript, TypeScript, styles, translations, and business-logic changes then use Fast Refresh without a new native build. Rebuild the development client only after changing the Expo SDK, native packages, config plugins, icons, or other native configuration. See `docs/IOS_TESTING.md` for the one-time iPhone setup.
+
+The standard Expo entry point and platform shortcuts remain available when a compatible runtime is installed:
 
 ```bash
+pnpm start
 pnpm android
 pnpm ios
 ```
@@ -82,18 +89,19 @@ The iOS simulator command requires macOS with Xcode. For a physical iPhone, use 
 
 Main entities:
 
-- `profiles`: name, sex, metric height, weekly goal, timestamps
+- `profiles`: name, sex, metric height, current weekly goal, tracking start date, timestamps
+- `weekly_goal_history`: dated goal changes used to calculate historical periods without rewriting the past
 - `workout_entries`: profile, local `YYYY-MM-DD` date, workout type, timestamps; unique on `(profile_id, date)`
 - `body_measurements`: profile, local date, optional weight, waist, neck, optional hips, stored estimate, timestamps
-- `application_settings`: key/value metadata, currently used for the last selected profile
+- `application_settings`: key/value metadata for the selected profile, language preference, and local-reminder choices
 
 Profile deletion cascades to related workout and measurement rows. Data reset operations delete only the selected historical rows and keep the profile. Workout dates are plain local calendar keys rather than UTC timestamps, preventing timezone conversion from moving a workout to another day.
 
 ## Backup and restore
 
-Export builds a JSON document with `version: 1`, an export timestamp, every profile, all related workouts and measurements, and the selected-profile setting. The native share sheet can save it to Files, iCloud Drive, Google Drive, or another installed provider.
+Export builds a JSON document with `version: 2`, an export timestamp, every profile, goal history, all related workouts and measurements, and the selected-profile setting. Version 1 backups remain importable. The native share sheet can save the file to Files, iCloud Drive, Google Drive, or another installed provider.
 
-Import uses the native document picker, parses and validates the backup version and records, verifies profile relationships, asks for destructive confirmation, then replaces the database inside one SQLite transaction. A parse, validation, constraint, or insertion failure rolls back the restore instead of leaving partial data.
+Import uses the native document picker, parses and validates the backup version and records, verifies profile relationships and goal-history invariants, asks for destructive confirmation, then replaces profile data inside one SQLite transaction. A parse, validation, constraint, or insertion failure rolls back the restore instead of leaving partial data. Device-level language and reminder preferences are deliberately preserved.
 
 ## Quality commands
 
@@ -103,7 +111,7 @@ pnpm lint
 pnpm test
 ```
 
-Tests cover the male/female body-fat formula, invalid circumference inputs, workout/category counting, combined workout behavior, weekly-goal percentages above 100%, Monday week boundaries, leap dates, monthly/yearly calculations, the five-profile maximum, and backup validation.
+Tests cover body-fat calculations and validation, workout/category counting, historical goal changes, partial and completed periods, Monday week boundaries, leap dates, activity-chart and yearly-heatmap models, reminder scheduling, the five-profile maximum, database migration/repository behavior, legal links, store configuration, and backup validation/restore behavior.
 
 ## Body-fat estimate
 

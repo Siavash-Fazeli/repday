@@ -1,6 +1,6 @@
 # RepDay
 
-RepDay is a local-first iOS and Android app for workout consistency and body-measurement tracking. It deliberately does not log exercises, sets, repetitions, or lifted weight. Marking a workout is designed to take seconds: open the calendar, choose a day, and select Strength, Cardio, or Strength + Cardio.
+RepDay is a local-first iOS and Android app for strength training, cardio, workout consistency and body-measurement tracking. Quickly mark a day on the calendar or record detailed sets, repetitions, weights, cardio duration and distance in the Training tab.
 
 All data is stored on the device. RepDay has no backend, remote database, account system, advertising, or analytics service.
 
@@ -17,6 +17,30 @@ All data is stored on the device. RepDay has no backend, remote database, accoun
 - Vitest for pure business-logic tests
 
 ## Features
+
+- Searchable library of 18 bundled exercises plus profile-specific custom exercises
+- Combined muscle group, equipment, strength/cardio and favorite filters in the library and exercise picker
+- Profile-specific favorites and optional muscle/equipment tags for custom exercises
+- Edit custom exercise names, technique notes and tags from their detail pages while retaining performance history
+- Offline exercise detail pages with technique steps, equipment, cues, latest performance and highest recorded weight
+- Offline illustrated positions for 12 strength exercises and the rowing ergometer, with manual/optional step playback and ten explicitly online video references
+- Per-exercise progress charts for weight, volume, repetitions, cardio duration and distance, with 30/90-day and all-time views
+- Offline cardio pace/speed previews, saved summaries and progress charts, including 500 m rowing and 100 m swimming pace
+- Reusable, editable programs with ordered strength and cardio exercises and per-set targets
+- Duplicate strength, cardio or mixed programs into independent routines with a chosen name
+- Create a reusable program from a saved workout, previewing its targets and leaving historical effort, notes and unfinished edits out of the new routine
+- Repeat a past workout today as unchecked local targets, preserving an existing draft or saved workout for the destination date
+- Recurring weekly plans with a program, rest or open day, and a Today’s plan card that resumes existing work safely
+- Daily training logs with completed-set checkboxes, previous-workout values, notes, editing and deletion
+- Live workout completion, an expandable exercise checklist and a save preview of valid checked sets, volume and cardio totals
+- Select from five previous performances and copy individual or unfinished sets with immediate undo, preserving completed work and the current set count
+- Optional strength-set RPE scores, offline rating help and an average RPE chart alongside weight and repetitions
+- Automatic local workout drafts, resume cards and safe discard without changing completed history
+- Offline rest timer with presets, pause/resume, extensions and optional automatic start after a set
+- Program targets remain separate from completed work; only checked sets/cardio enter history
+- Strength volume and cardio totals, with automatic calendar categories and one workout day per date
+- Searchable workout history with 7/30/90-day period navigation, exact workout-type filters and complete period totals; missing cardio distance stays distinct from zero
+- New training screens and guides in Turkish and English; other app languages currently use English for new training copy
 
 - Up to five separate local profiles, with remembered profile selection
 - Monday-first monthly calendar with past-date editing and future-date protection
@@ -47,6 +71,7 @@ src/features/calendar/       Calendar interaction UI
 src/features/profiles/       Profile context, form, validation
 src/features/progress/       Statistics, goals, yearly heatmap
 src/features/settings/       Backup schema, validation, device I/O
+src/features/training/       Exercise guides, programs, workout editing, history and validation
 src/features/workouts/       Shared workout presentation
 src/i18n/                    Language detection, catalogs, and preferences
 src/theme/                   Light/dark tokens
@@ -83,6 +108,8 @@ pnpm start --tunnel
 
 The iOS simulator command requires macOS with Xcode. For a physical iPhone, use the TestFlight workflow in `docs/IOS_TESTING.md`; the public Expo Go app can lag behind a newly released SDK and is not the production testing environment for this project.
 
+The local web preview config includes SQLite WASM assets and cross-origin isolation headers. This is a development preview; the offline product remains the installed iOS/Android app. See `docs/TRAINING.md` for the new flows and device acceptance checks.
+
 ## Local database
 
 `SQLiteProvider` opens `repday.db` and runs incremental initialization from `src/database/migrations.ts`. Foreign keys are enabled before use.
@@ -94,12 +121,24 @@ Main entities:
 - `workout_entries`: profile, local `YYYY-MM-DD` date, workout type, timestamps; unique on `(profile_id, date)`
 - `body_measurements`: profile, local date, optional weight, waist, neck, optional hips, stored estimate, timestamps
 - `application_settings`: key/value metadata for the selected profile, language preference, and local-reminder choices
+- `training_exercises`: profile-owned custom exercises and optional technique notes
+- `training_programs`: profile-owned reusable routines with ordered target items stored as validated JSON
+- `training_sessions`: one detailed log per workout entry, with snapshots of exercises and actual sets/cardio
+- `workout_drafts`: unfinished input and rest state, unique per profile/date, separate from completed history
+
+Database version 3 adds training tables without changing existing history; version 4 adds profile/date-scoped workout drafts; version 5 adds optional custom exercise tags and profile-specific favorites; version 6 adds recurring weekly plans. Detailed logs cascade when a calendar entry is deleted. Workout resets clear logs and drafts but keep exercise definitions, favorites, programs and weekly plans; deleting the profile removes all of them. Program edits do not rewrite historical logs. Exercise IDs and kinds are validated against the profile library on write and import. New exercise guides are bundled text, with optional source links that open externally.
+
+Workout drafts save automatically and can be resumed from Training. Finalizing a workout removes its draft atomically; discarding a draft preserves previously saved history. Drafts and rest timers are local working data excluded from exported backups. The rest timer supports presets, pause/resume, extensions and optional automatic start after a strength set. It stores a deadline to remain accurate across backgrounding; it does not send a background alarm.
+
+Exercise charts use completed, saved sessions only. Weight means the heaviest recorded set in that session; volume is the sum of entered kg × reps; total reps supports bodyweight exercises. Optional RPE scores accept 1–10 in half-point steps. The average RPE chart includes only rated sets and uses a fixed 0–10 axis; unrated workouts are omitted. RPE is never copied to a new set or program target. Cardio charts show duration or recorded distance, excluding missing distances. Charts use actual calendar spacing, show up to the latest 40 points in the selected period, and provide accessible previous/next controls with exact values.
+
+Weekly plans assign a program or an explicit rest day to each weekday, with unassigned days left open. Each choice is saved after confirmation and repeats until changed. The Today’s plan card opens an existing draft or completed session before considering a program template. Plans do not record completed workouts, alter goals or measure adherence. Deleting a program clears only its assignments, preserving logs and drafts. The plan uses the device’s local weekday and refreshes on focus/foreground and while the screen stays open.
 
 Profile deletion cascades to related workout and measurement rows. Data reset operations delete only the selected historical rows and keep the profile. Workout dates are plain local calendar keys rather than UTC timestamps, preventing timezone conversion from moving a workout to another day.
 
 ## Backup and restore
 
-Export builds a JSON document with `version: 2`, an export timestamp, every profile, goal history, all related workouts and measurements, and the selected-profile setting. Version 1 backups remain importable. The native share sheet can save the file to Files, iCloud Drive, Google Drive, or another installed provider.
+Export builds a JSON document with `version: 6`, an export timestamp, every profile, goal history, workouts, measurements, custom exercises with tags, favorites, programs, weekly plans, detailed logs (including optional RPE) and the selected-profile setting. Versions 1–5 remain importable. Versions 1 and 2 normalize to empty training collections; version 3 retains training records with empty favorites; version 4 retains favorites and tags; version 5 also retains weekly plans. Versions 1–4 receive an empty weekly plan. Older sets stay unrated. The native share sheet can save the file to Files, iCloud Drive, Google Drive, or another installed provider.
 
 Import uses the native document picker, parses and validates the backup version and records, verifies profile relationships and goal-history invariants, asks for destructive confirmation, then replaces profile data inside one SQLite transaction. A parse, validation, constraint, or insertion failure rolls back the restore instead of leaving partial data. Device-level language and reminder preferences are deliberately preserved.
 

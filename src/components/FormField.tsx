@@ -13,6 +13,9 @@ interface FormFieldProps {
   suffix?: string;
   autoFocus?: boolean;
   accessibilityHint?: string;
+  multiline?: boolean;
+  maxLength?: number;
+  editable?: boolean;
 }
 
 export function FormField({
@@ -25,6 +28,9 @@ export function FormField({
   suffix,
   autoFocus,
   accessibilityHint,
+  multiline = false,
+  maxLength,
+  editable = true,
 }: FormFieldProps) {
   const { colors, radius } = useAppTheme();
   return (
@@ -38,11 +44,14 @@ export function FormField({
           autoCorrect={!keyboardType}
           autoFocus={autoFocus}
           keyboardType={keyboardType}
+          multiline={multiline}
+          maxLength={maxLength}
+          editable={editable}
           onChangeText={onChangeText}
           placeholder={placeholder}
           placeholderTextColor={colors.textMuted}
           selectionColor={colors.primary}
-          style={[styles.input, { color: colors.text }]}
+          style={[styles.input, multiline && { minHeight: 100, textAlignVertical: 'top' }, { color: colors.text }]}
           value={value}
         />
         {suffix ? <AppText muted>{suffix}</AppText> : null}

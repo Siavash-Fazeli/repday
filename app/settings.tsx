@@ -50,7 +50,7 @@ export default function SettingsScreen() {
 
   const confirmReset = (kind: 'workouts' | 'body' | 'all') => {
     if (!selectedProfile) return;
-    Alert.alert(t('confirmReset'), t('irreversible'), [
+    Alert.alert(t('confirmReset'), `${t('irreversible')}${kind === 'body' ? '' : `\n\n${t('trainingResetCopy')}`}`, [
       { text: t('cancel'), style: 'cancel' },
       {
         text: t('reset'), style: 'destructive', onPress: () => void (async () => {

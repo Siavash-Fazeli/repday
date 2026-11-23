@@ -7,9 +7,12 @@ import {
   WorkoutType,
 } from '@/types/domain';
 import { isDateKey, toDateKey } from '@/utils/date';
+import { builtinExercises, Exercise, TrainingProgram, TrainingSession, trainingType, validExercise, validProgram, validSession } from '@/features/training/model';
+import type { ExerciseFavorite } from '@/database/trainingRepository';
+import { validPlanDay, WeeklyPlanDay } from '@/features/training/weeklyPlan';
 
 const LEGACY_BACKUP_VERSION = 1;
-export const BACKUP_VERSION = 2 as const;
+export const BACKUP_VERSION = 6 as const;
 
 export interface RepDayBackup {
   version: typeof BACKUP_VERSION;
@@ -18,6 +21,11 @@ export interface RepDayBackup {
   workouts: WorkoutEntry[];
   measurements: BodyMeasurement[];
   weeklyGoals: WeeklyGoalChange[];
+  exercises: Exercise[];
+  programs: TrainingProgram[];
+  sessions: TrainingSession[];
+  favorites: ExerciseFavorite[];
+  weeklyPlan: WeeklyPlanDay[];
   settings: {
     selectedProfileId: string | null;
   };
@@ -96,7 +104,7 @@ function trackingStartForLegacyProfile(profile: BackupProfileRecord, workouts: W
 
 export function validateBackup(value: unknown): RepDayBackup {
   if (!isObject(value)) throw new Error('This file is not a RepDay backup.');
-  if (value.version !== LEGACY_BACKUP_VERSION && value.version !== BACKUP_VERSION) {
+  if (value.version !== LEGACY_BACKUP_VERSION && value.version !== 2 && value.version !== 3 && value.version !== 4 && value.version !== 5 && value.version !== BACKUP_VERSION) {
     throw new Error('This backup version is not supported.');
   }
   if (!isString(value.exportedAt) || !Array.isArray(value.profiles) || !Array.isArray(value.workouts) ||
@@ -111,12 +119,15 @@ export function validateBackup(value: unknown): RepDayBackup {
   const profiles = value.profiles as BackupProfileRecord[];
   const workouts = value.workouts as WorkoutEntry[];
   const measurements = value.measurements as BodyMeasurement[];
-  if (value.version === BACKUP_VERSION &&
+  if (value.version !== LEGACY_BACKUP_VERSION &&
       profiles.some((profile) => !profile.trackingStartDate || !isDateKey(profile.trackingStartDate))) {
     throw new Error('The backup contains invalid records.');
   }
 
   const profileIds = new Set(profiles.map((profile) => profile.id));
+  if (profileIds.size !== profiles.length || new Set(workouts.map((w) => w.id)).size !== workouts.length ||
+      new Set(workouts.map((w) => `${w.profileId}\u0000${w.date}`)).size !== workouts.length ||
+      new Set(measurements.map((m) => m.id)).size !== measurements.length) throw new Error('The backup contains duplicate records.');
   if (workouts.some((entry) => !profileIds.has(entry.profileId)) ||
       measurements.some((entry) => !profileIds.has(entry.profileId))) {
     throw new Error('The backup contains data for a missing profile.');
@@ -164,6 +175,49 @@ export function validateBackup(value: unknown): RepDayBackup {
       ? trackingStartForLegacyProfile(profile, workouts)
       : profile.trackingStartDate as string,
   }));
+  let exercises: Exercise[] = [];
+  let programs: TrainingProgram[] = [];
+  let sessions: TrainingSession[] = [];
+  if (value.version === 3 || value.version === 4 || value.version === 5 || value.version === BACKUP_VERSION) {
+    if (!Array.isArray(value.exercises) || !value.exercises.every(validExercise) ||
+        !Array.isArray(value.programs) || !value.programs.every(validProgram) ||
+        !Array.isArray(value.sessions) || !value.sessions.every(validSession)) throw new Error('The backup contains invalid training records.');
+    exercises = value.exercises;
+    programs = value.programs;
+    sessions = value.sessions;
+    if (new Set(exercises.map((e) => e.id)).size !== exercises.length ||
+        new Set(programs.map((p) => p.id)).size !== programs.length ||
+        new Set(sessions.map((s) => s.workoutId)).size !== sessions.length ||
+        exercises.some((e) => e.id.startsWith('builtin:') || !profileIds.has(e.profileId!))) throw new Error('The backup contains invalid training records.');
+    const library = [...builtinExercises(), ...exercises];
+    for (const record of [...programs, ...sessions]) {
+      if (!profileIds.has(record.profileId) || record.items.some((item) => !library.some((exercise) =>
+        exercise.id === item.exerciseId && exercise.kind === item.kind && (exercise.profileId === null || exercise.profileId === record.profileId)))) {
+        throw new Error('The backup contains an invalid exercise reference.');
+      }
+    }
+    if (sessions.some((session) => !workouts.some((w) => w.id === session.workoutId && w.profileId === session.profileId &&
+      w.date === session.date && w.type === trainingType(session.items)))) throw new Error('The backup contains an invalid workout reference.');
+  }
+  let favorites: ExerciseFavorite[] = [];
+  if (value.version === 4 || value.version === 5 || value.version === BACKUP_VERSION) {
+    const library = [...builtinExercises(), ...exercises];
+    if (!Array.isArray(value.favorites) || !value.favorites.every((favorite: unknown) => isObject(favorite) &&
+      typeof favorite.profileId === 'string' && profileIds.has(favorite.profileId) && typeof favorite.exerciseId === 'string' &&
+      library.some((exercise) => exercise.id === favorite.exerciseId && (exercise.profileId === null || exercise.profileId === favorite.profileId)))) {
+      throw new Error('The backup contains invalid favorites.');
+    }
+    favorites = value.favorites as ExerciseFavorite[];
+    if (new Set(favorites.map((favorite) => `${favorite.profileId}\u0000${favorite.exerciseId}`)).size !== favorites.length) throw new Error('The backup contains duplicate favorites.');
+  }
+  let weeklyPlan: WeeklyPlanDay[] = [];
+  if (value.version === 5 || value.version === BACKUP_VERSION) {
+    if (!Array.isArray(value.weeklyPlan) || !value.weeklyPlan.every(validPlanDay)) throw new Error('The backup contains invalid weekly plan days.');
+    weeklyPlan = value.weeklyPlan;
+    if (weeklyPlan.some((day) => !profileIds.has(day.profileId) || (day.programId !== null &&
+      !programs.some((program) => program.id === day.programId && program.profileId === day.profileId)))) throw new Error('The backup contains an invalid weekly plan reference.');
+    if (new Set(weeklyPlan.map((day) => `${day.profileId}\u0000${day.weekday}`)).size !== weeklyPlan.length) throw new Error('The backup contains duplicate weekly plan days.');
+  }
   return {
     version: BACKUP_VERSION,
     exportedAt: value.exportedAt,
@@ -171,6 +225,11 @@ export function validateBackup(value: unknown): RepDayBackup {
     workouts,
     measurements,
     weeklyGoals,
+    exercises,
+    programs,
+    sessions,
+    favorites,
+    weeklyPlan,
     settings: { selectedProfileId: selected as string | null },
   };
 }

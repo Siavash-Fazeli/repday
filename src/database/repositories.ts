@@ -13,6 +13,7 @@ import {
 import { createId } from '@/utils/id';
 import { todayKey } from '@/utils/date';
 import { MAX_PROFILES } from '@/features/profiles/profileValidation';
+import { TrainingItem, trainingType } from '@/features/training/model';
 
 interface ProfileRow {
   id: string;
@@ -32,6 +33,7 @@ interface WorkoutRow {
   type: WorkoutType;
   created_at: string;
   updated_at: string;
+  has_details?: number;
 }
 
 interface MeasurementRow {
@@ -82,6 +84,7 @@ function mapWorkout(row: WorkoutRow): WorkoutEntry {
     type: row.type,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
+    hasDetails: Boolean(row.has_details),
   };
 }
 
@@ -109,6 +112,7 @@ async function resetWorkoutTracking(
   const updatedAt = new Date().toISOString();
   await db.withTransactionAsync(async () => {
     await db.runAsync('DELETE FROM workout_entries WHERE profile_id = ?', profileId);
+    await db.runAsync('DELETE FROM workout_drafts WHERE profile_id = ?', profileId);
     if (includeMeasurements) {
       await db.runAsync('DELETE FROM body_measurements WHERE profile_id = ?', profileId);
     }
@@ -221,7 +225,7 @@ export function createRepositories(db: SQLiteDatabase) {
       },
       async listRange(profileId: string, start: string, end: string): Promise<WorkoutEntry[]> {
         const rows = await db.getAllAsync<WorkoutRow>(
-          `SELECT * FROM workout_entries
+          `SELECT *, EXISTS(SELECT 1 FROM training_sessions s WHERE s.workout_id = workout_entries.id) AS has_details FROM workout_entries
            WHERE profile_id = ? AND date BETWEEN ? AND ? ORDER BY date`,
           profileId,
           start,
@@ -232,6 +236,11 @@ export function createRepositories(db: SQLiteDatabase) {
       async upsert(profileId: string, date: string, type: WorkoutType): Promise<void> {
         const now = new Date().toISOString();
         await db.withTransactionAsync(async () => {
+          const details = await db.getFirstAsync<{ items: string }>(
+            'SELECT s.items FROM training_sessions s JOIN workout_entries w ON w.id = s.workout_id WHERE w.profile_id = ? AND w.date = ?', profileId, date);
+          if (details && trainingType(JSON.parse(details.items) as TrainingItem[]) !== type) {
+            throw new Error('Edit the detailed workout to change its category.');
+          }
           await db.runAsync(
             `INSERT INTO workout_entries (id, profile_id, date, type, created_at, updated_at)
              VALUES (?, ?, ?, ?, ?, ?)
@@ -254,7 +263,10 @@ export function createRepositories(db: SQLiteDatabase) {
         });
       },
       async removeForDate(profileId: string, date: string): Promise<void> {
-        await db.runAsync('DELETE FROM workout_entries WHERE profile_id = ? AND date = ?', profileId, date);
+        await db.withTransactionAsync(async () => {
+          await db.runAsync('DELETE FROM workout_entries WHERE profile_id = ? AND date = ?', profileId, date);
+          await db.runAsync('DELETE FROM workout_drafts WHERE profile_id = ? AND date = ?', profileId, date);
+        });
       },
       async reset(profileId: string): Promise<void> {
         await resetWorkoutTracking(db, profileId, false);

@@ -35,6 +35,7 @@ export interface WorkoutEntry {
   type: WorkoutType;
   createdAt: string;
   updatedAt: string;
+  hasDetails?: boolean;
 }
 
 export interface BodyMeasurement {

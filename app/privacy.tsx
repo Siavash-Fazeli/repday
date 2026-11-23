@@ -33,7 +33,7 @@ function PrivacySection({ icon, title, copy }: PrivacySectionProps) {
 
 export default function PrivacyScreen() {
   const { locale, t } = useI18n();
-  const updated = formatDisplayDate('2026-08-14', { day: 'numeric', month: 'long', year: 'numeric' }, locale);
+  const updated = formatDisplayDate('2026-10-12', { day: 'numeric', month: 'long', year: 'numeric' }, locale);
 
   const openPrivacyPolicy = () => {
     void Linking.openURL(PRIVACY_POLICY_URL).catch(() => {
@@ -46,6 +46,7 @@ export default function PrivacyScreen() {
       <Surface style={styles.card}>
         <PrivacySection icon="person-circle-outline" title={t('noAccountTitle')} copy={t('noAccountCopy')} />
         <PrivacySection icon="phone-portrait-outline" title={t('storedDataTitle')} copy={t('storedDataCopy')} />
+        <PrivacySection icon="barbell-outline" title={t('training')} copy={`${t('trainingDataCopy')} ${t('draftHelp')} ${t('draftBackupHelp')} ${t('trainingResetCopy')}`} />
         <PrivacySection icon="shield-checkmark-outline" title={t('sharingTitle')} copy={t('sharingCopy')} />
         <PrivacySection icon="trash-outline" title={t('deletionTitle')} copy={t('deletionCopy')} />
         <PrivacySection icon="document-outline" title={t('filesTitle')} copy={t('filesCopy')} />

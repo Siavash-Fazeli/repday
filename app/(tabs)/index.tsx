@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useCallback, useMemo, useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 
 import { AppText } from '@/components/AppText';
@@ -119,7 +119,14 @@ export default function CalendarScreen() {
       </Surface>
 
       <AppText variant="caption" muted style={styles.tip}>{t('calendarTip')}</AppText>
-      <WorkoutPicker date={selectedDate} selected={activeEntry?.type} onClose={() => setSelectedDate(null)} onSelect={(type) => void chooseWorkout(type)} />
+      <WorkoutPicker date={selectedDate} selected={activeEntry?.type} hasDetails={activeEntry?.hasDetails} onClose={() => setSelectedDate(null)}
+        onDetails={() => { const date = selectedDate; setSelectedDate(null); if (date) router.push({ pathname: '/training-workout', params: { date } }); }}
+        onSelect={(type) => {
+          if (type === null && activeEntry?.hasDetails) Alert.alert(t('deleteWorkoutDetails'), t('irreversible'), [
+            { text: t('cancel'), style: 'cancel' }, { text: t('delete'), style: 'destructive', onPress: () => void chooseWorkout(null) },
+          ]);
+          else void chooseWorkout(type);
+        }} />
     </Screen>
   );
 }

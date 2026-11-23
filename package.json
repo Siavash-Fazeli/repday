@@ -9,7 +9,7 @@
     "android": "node scripts/expo-start.cjs --android",
     "ios": "node scripts/expo-start.cjs --ios",
     "web": "node scripts/expo-start.cjs --web",
-    "lint": "eslint app src scripts app.config.ts eslint.config.js vitest.config.mjs",
+    "lint": "eslint app src scripts app.config.ts eslint.config.js metro.config.js vitest.config.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },

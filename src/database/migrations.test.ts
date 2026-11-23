@@ -17,7 +17,7 @@ describe('database migrations', () => {
 
     await migrateDatabase(fake.db);
 
-    expect(fake.withTransactionAsync).toHaveBeenCalledTimes(5);
+    expect(fake.withTransactionAsync).toHaveBeenCalledTimes(6);
     const migrationSql = String(fake.execAsync.mock.calls[1]?.[0]);
     expect(migrationSql).toContain('ALTER TABLE profiles ADD COLUMN tracking_start_date');
     expect(migrationSql).toContain("date(created_at, 'localtime')");
@@ -31,13 +31,13 @@ describe('database migrations', () => {
 
     await migrateDatabase(fake.db);
 
-    expect(fake.withTransactionAsync).toHaveBeenCalledTimes(6);
+    expect(fake.withTransactionAsync).toHaveBeenCalledTimes(7);
     expect(String(fake.execAsync.mock.calls[1]?.[0])).toContain('CREATE TABLE IF NOT EXISTS profiles');
     expect(String(fake.execAsync.mock.calls[2]?.[0])).toContain('weekly_goal_history');
   });
 
   it('refuses databases created by a newer app version', async () => {
-    const fake = fakeDatabase(7);
+    const fake = fakeDatabase(8);
 
     await expect(migrateDatabase(fake.db)).rejects.toThrow('newer version');
     expect(fake.withTransactionAsync).not.toHaveBeenCalled();

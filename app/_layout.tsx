@@ -36,6 +36,7 @@ function AppNavigator() {
         <Stack.Screen name="measurement-form" options={{ title: t('addMeasurement'), presentation: 'modal' }} />
         <Stack.Screen name="training-program" options={{ title: t('programs') }} />
         <Stack.Screen name="training-plan" options={{ title: t('weeklyPlan') }} />
+        <Stack.Screen name="vacations" options={{ title: t('vacationDays') }} />
         <Stack.Screen name="training-workout" options={{ title: t('workoutDetails') }} />
         <Stack.Screen name="exercise-detail" options={{ title: t('exercises') }} />
         <Stack.Screen name="backup" options={{ title: t('backupRestore') }} />

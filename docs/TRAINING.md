@@ -46,7 +46,7 @@ Undo copy restores the exact previous inputs, including partial decimal strings 
 
 ## Data and compatibility
 
-SQLite migration 3 adds custom exercises, reusable programs and daily training sessions. Migration 5 adds optional muscle/equipment columns and profile-specific favorites. Migration 6 adds recurring weekly plans, preserving existing logs, guides and drafts. Program/session items are validated JSON snapshots, keeping historical values independent of later program edits. Optional RPE lives in the existing set JSON, so the database schema stays at version 6. Parent foreign keys cascade profile/date deletions. Workout resets preserve programs, plans, exercise definitions and favorites. Backups use version 6; versions 1 and 2 normalize to empty training collections, version 3 retains training records, version 4 also retains favorites and tags, and version 5 retains weekly plans. Versions 1–4 receive an empty weekly plan. Old sets remain unrated. Restore verifies profile ownership, exercise kind, optional RPE, tags/favorites, plan weekdays and program ownership, unique records and agreement with the calendar before one transaction replaces data.
+SQLite migration 3 adds custom exercises, reusable programs and daily training sessions. Migration 5 adds optional muscle/equipment columns and profile-specific favorites. Migration 6 adds recurring weekly plans, preserving existing logs, guides and drafts. Program/session items are validated JSON snapshots, keeping historical values independent of later program edits. Optional RPE lives in the existing set JSON. Migration 7 adds profile vacation ranges. Parent foreign keys cascade profile/date deletions. Workout resets preserve programs, plans, exercise definitions and favorites. Backups use version 7; versions 1 and 2 normalize to empty training collections, version 3 retains training records, version 4 also retains favorites and tags, and version 5 retains weekly plans. Versions 1–4 receive an empty weekly plan and versions 1–6 receive an empty vacation list. Old sets without an RPE score remain unrated. Restore verifies profile ownership, exercise kind, optional RPE, tags/favorites, plan weekdays and program ownership, unique records and agreement with the calendar before one transaction replaces data.
 
 ## Optional set effort (RPE)
 
@@ -54,7 +54,7 @@ In a workout, choose Add effort (RPE) below a strength set. Enter 1–10 in step
 
 Only completed sets contribute ratings to saved history. Previous-value copies and newly added sets leave effort unset; reopening a completed workout restores its ratings. Partial strings such as `8,` persist in unfinished drafts but cannot be finalized as a completed score. Invalid input does not replace the existing log or remove its draft. Legacy drafts without an RPE field still load.
 
-Latest/previous performance and exercise history show each saved score next to its weight and repetitions. Average RPE uses only rated sets in each saved workout, gives each rated set equal weight and omits unrated workouts. Its axis stays at 0–10, and copy explains comparison alongside load and reps rather than treating higher effort as a performance record. Backup v6 exports and validates scores while v1–v5 remain importable; drafts are still excluded. Older app versions reject the newer backup format rather than importing it without recognizing effort values.
+Latest/previous performance and exercise history show each saved score next to its weight and repetitions. Average RPE uses only rated sets in each saved workout, gives each rated set equal weight and omits unrated workouts. Its axis stays at 0–10, and copy explains comparison alongside load and reps rather than treating higher effort as a performance record. Current backups export and validate scores while earlier versions remain importable. Drafts are excluded. Older app versions reject the newer backup format rather than importing it without recognizing effort values.
 
 ## Live workout progress and save preview
 
@@ -155,7 +155,7 @@ The rest timer offers 30/60/90/120/180-second presets, pause/resume, reset and a
 5. Reopen the day, edit and delete a set. Confirm the exercise's latest and best values update after saving.
 6. Create a second profile. Confirm no custom exercises, programs or history leak between profiles.
 7. Save an older workout. Confirm its previous-performance hint excludes more recent dates.
-8. Export and restore a v6 backup. Verify programs, weekly plans, custom notes, tags, favorites, optional RPE and full detailed logs round-trip; repeat with old v2, v3, v4 and v5 backups.
+8. Export and restore a v7 backup. Verify programs, weekly plans, vacation dates, custom notes, tags, favorites, optional RPE and full detailed logs round-trip. Check that earlier backups restore with an empty vacation list.
 9. Reset workout history. Verify detailed history clears and programs remain. Deleting a profile must remove all its training data.
 10. Test large text, light/dark appearance, keyboard access, safe areas and native back gestures on both iOS and Android.
 11. Partially edit a workout, wait for the saved-draft status, terminate/reopen the app and resume it. Verify incomplete number strings and completed checkboxes survive without affecting history.

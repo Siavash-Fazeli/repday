@@ -46,6 +46,7 @@ All data is stored on the device. RepDay has no backend, remote database, accoun
 - Monday-first monthly calendar with past-date editing and future-date protection
 - Strength, Cardio, and Strength + Cardio workout days
 - Previous/current week, month, and year navigation with full-period goals and current pace kept separate
+- Up to 30 vacation days per profile per calendar year, with editable date ranges and adjusted workout goals and progress
 - Activity charts, goal dials, and a category-coloured yearly consistency heatmap with visible navigation
 - Historical weight, waist, neck, hip, and estimated body-fat measurements
 - U.S. Navy circumference estimate for male and female profiles
@@ -141,6 +142,8 @@ Profile deletion cascades to related workout and measurement rows. Data reset op
 Export builds a JSON document with `version: 6`, an export timestamp, every profile, goal history, workouts, measurements, custom exercises with tags, favorites, programs, weekly plans, detailed logs (including optional RPE) and the selected-profile setting. Versions 1–5 remain importable. Versions 1 and 2 normalize to empty training collections; version 3 retains training records with empty favorites; version 4 retains favorites and tags; version 5 also retains weekly plans. Versions 1–4 receive an empty weekly plan. Older sets stay unrated. The native share sheet can save the file to Files, iCloud Drive, Google Drive, or another installed provider.
 
 Import uses the native document picker, parses and validates the backup version and records, verifies profile relationships and goal-history invariants, asks for destructive confirmation, then replaces profile data inside one SQLite transaction. A parse, validation, constraint, or insertion failure rolls back the restore instead of leaving partial data. Device-level language and reminder preferences are deliberately preserved.
+
+Use **Manage vacation days** in Calendar or Progress to add, edit, or delete inclusive date ranges. Days spanning New Year draw from each calendar year's 30-day allowance. Vacation dates are marked in Calendar and excluded from workout day counts, progress goals, pace, and consistency charts. Saved workouts remain available in workout history. Database and backup version 7 add vacation dates. Backups from versions 1–6 restore with an empty vacation list.
 
 ## Quality commands
 

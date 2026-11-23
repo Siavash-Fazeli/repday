@@ -5,6 +5,7 @@ import { migrateDatabase } from './migrations';
 import { createRepositories } from './repositories';
 import { createTrainingRepository } from './trainingRepository';
 import { createWorkoutDraftRepository } from './workoutDraftRepository';
+import { createVacationRepository } from './vacationRepository';
 import { fromDraft, toDraft } from '@/features/training/draft';
 import { repeatWorkoutStart } from '@/features/training/repeatWorkout';
 import { defaultRestSettings, startRest } from '@/features/training/restTimer';
@@ -42,6 +43,69 @@ async function setup() {
 afterEach(() => { databases.splice(0).forEach((db) => db.close()); });
 
 describe('offline training database integration', () => {
+  it('upgrades v6 without losing workouts and round-trips profile vacations in v7 backups', async () => {
+    const { sqlite, db, training, profile, input } = await setup();
+    await training.saveSession(input);
+    sqlite.exec('DROP TABLE profile_vacations; PRAGMA user_version = 6');
+    await migrateDatabase(db);
+    await migrateDatabase(db);
+    const repository = createVacationRepository(db);
+    const range = await repository.save(profile.id, { startDate: '2026-12-29', endDate: '2027-01-04' });
+    const backup = await buildBackup(db);
+    expect(backup.vacations).toEqual([range]);
+    expect(backup.sessions).toHaveLength(1);
+    const { vacations: _vacations, ...oldBackup } = backup;
+    const legacy = validateBackup({ ...oldBackup, version: 6 });
+    expect(legacy.vacations).toEqual([]);
+    expect(legacy.sessions).toEqual(backup.sessions);
+    await repository.remove(profile.id, range.id);
+    await restoreBackup(db, validateBackup(JSON.parse(JSON.stringify(backup))));
+    expect(await repository.list(profile.id)).toEqual([range]);
+    expect(await training.sessions(profile.id)).toEqual(backup.sessions);
+    for (const vacations of [
+      [{ ...range, profileId: 'foreign' }],
+      [{ ...range, endDate: '2027-02-01' }],
+      [range, { ...range, id: 'overlap' }],
+      [range, { ...range, startDate: '2027-06-01', endDate: '2027-06-02' }],
+    ]) {
+      expect(() => validateBackup({ ...backup, vacations })).toThrow(/vacation/);
+    }
+    expect(await repository.list(profile.id)).toEqual([range]);
+  });
+
+  it('enforces 30 days per profile and year during add/edit and returns days on deletion', async () => {
+    const { db, profile, repositories } = await setup();
+    const other = await repositories.profiles.create({ name: 'Other', sex: 'FEMALE', heightCm: 165, weeklyGoal: 3 });
+    const repository = createVacationRepository(db);
+    const first = await repository.save(profile.id, { startDate: '2026-06-01', endDate: '2026-06-07' });
+    const laterDates = { startDate: '2026-08-01', endDate: '2026-08-23' };
+    const later = await repository.save(profile.id, laterDates);
+    await expect(repository.save(profile.id, { startDate: '2026-10-01', endDate: '2026-10-01' })).rejects.toThrow('vacationLimitReached');
+    await expect(repository.save(profile.id, { startDate: '2026-06-07', endDate: '2026-06-08' })).rejects.toThrow('vacationOverlap');
+    await expect(repository.save(profile.id, { ...laterDates, endDate: '2026-08-24' }, later.id)).rejects.toThrow('vacationLimitReached');
+    const moved = await repository.save(profile.id, { startDate: '2026-09-01', endDate: '2026-09-07' }, first.id);
+    expect(moved.id).toBe(first.id);
+    await expect(repository.save(other.id, laterDates, later.id)).rejects.toThrow('not found');
+    await expect(repository.remove(other.id, later.id)).rejects.toThrow('not found');
+    await repository.save(other.id, { startDate: '2026-06-01', endDate: '2026-06-30' });
+    expect(await repository.list(profile.id)).toEqual([later, moved]);
+    await repository.remove(profile.id, moved.id);
+    await repository.save(profile.id, { startDate: '2026-12-25', endDate: '2027-01-30' });
+    expect(await repository.list(profile.id)).toHaveLength(2);
+    await repositories.profiles.remove(profile.id);
+    expect(await repository.listAll()).toHaveLength(1);
+    expect((await repository.listAll())[0]!.profileId).toBe(other.id);
+  });
+
+  it('enforces the annual limit across simultaneous saves from separate repository instances', async () => {
+    const { db, profile } = await setup();
+    const results = await Promise.allSettled([
+      createVacationRepository(db).save(profile.id, { startDate: '2026-01-01', endDate: '2026-01-20' }),
+      createVacationRepository(db).save(profile.id, { startDate: '2026-07-01', endDate: '2026-07-20' }),
+    ]);
+    expect(results.map((result) => result.status).sort()).toEqual(['fulfilled', 'rejected']);
+    expect(await createVacationRepository(db).list(profile.id)).toHaveLength(1);
+  });
   it('persists repeated targets as a local draft, then saves only completed work without changing its source or creating a program', async () => {
     const { db, training, profile, input, strength, cardio } = await setup();
     const rated = { ...strength, sets: [{ weightKg: 60, reps: 8, rpe: 8.5 }, { weightKg: 50, reps: 10 }] };
@@ -158,7 +222,7 @@ describe('offline training database integration', () => {
     const rated = { ...strength, sets: [{ weightKg: 60, reps: 8, rpe: 8.5 }, { weightKg: 50, reps: 10 }] };
     await training.saveSession({ ...input, items: [rated, input.items[1]!] });
     const backup = await buildBackup(db);
-    expect(backup.version).toBe(6);
+    expect(backup.version).toBe(7);
     await restoreBackup(db, validateBackup(JSON.parse(JSON.stringify(backup))));
     expect(await training.sessions(profile.id)).toEqual(backup.sessions);
     const cleared = { ...rated, sets: rated.sets.map(({ weightKg, reps }) => ({ weightKg, reps })) };
@@ -204,7 +268,7 @@ describe('offline training database integration', () => {
     await training.saveSession(input);
     const current = await buildBackup(db);
     const legacy = validateBackup({ ...current, version: 5 });
-    expect(legacy.version).toBe(6); expect(legacy.weeklyPlan).toEqual(current.weeklyPlan);
+    expect(legacy.version).toBe(7); expect(legacy.weeklyPlan).toEqual(current.weeklyPlan);
     await restoreBackup(db, legacy);
     expect(await training.sessions(profile.id)).toEqual(current.sessions);
     expect(await training.weeklyPlan(profile.id)).toEqual(current.weeklyPlan);
@@ -302,13 +366,13 @@ describe('offline training database integration', () => {
     const content = { name: input.name, notes: 'Unfinished', items: input.items.map((item) => toDraft(item)), rest: defaultRestSettings() };
     await drafts.save(profile.id, input.date, content);
     const before = await buildBackup(db);
-    sqlite.exec('DROP TABLE training_weekly_plan; PRAGMA user_version = 5');
+    sqlite.exec('DROP TABLE profile_vacations; DROP TABLE training_weekly_plan; PRAGMA user_version = 5');
     await migrateDatabase(db); await migrateDatabase(db);
     const after = await buildBackup(db);
     expect(after.weeklyPlan).toEqual([]);
     expect(after.programs).toEqual(before.programs); expect(after.sessions).toEqual(before.sessions); expect(after.favorites).toEqual(before.favorites);
     expect(await drafts.get(profile.id, input.date)).toMatchObject(content);
-    expect(sqlite.prepare('PRAGMA user_version').get()).toMatchObject({ user_version: 6 });
+    expect(sqlite.prepare('PRAGMA user_version').get()).toMatchObject({ user_version: 7 });
   });
   it('stores one recurring choice per weekday without creating workouts or changing goals', async () => {
     const { training, repositories, profile, strength } = await setup();
@@ -402,7 +466,7 @@ describe('offline training database integration', () => {
     const { sqlite, db, training, input, strength, profile } = await setup();
     await training.saveSession(input);
     await training.saveProgram({ id: 'old', profileId: profile.id, name: 'Old program', items: [strength] });
-    sqlite.exec('DROP TABLE training_weekly_plan; DROP TABLE workout_drafts; DROP TABLE training_favorites; ALTER TABLE training_exercises DROP COLUMN muscle_group; ALTER TABLE training_exercises DROP COLUMN equipment; PRAGMA user_version = 3');
+    sqlite.exec('DROP TABLE profile_vacations; DROP TABLE training_weekly_plan; DROP TABLE workout_drafts; DROP TABLE training_favorites; ALTER TABLE training_exercises DROP COLUMN muscle_group; ALTER TABLE training_exercises DROP COLUMN equipment; PRAGMA user_version = 3');
     await migrateDatabase(db); await migrateDatabase(db);
     expect(await training.sessions(profile.id)).toHaveLength(1);
     expect(await training.programs(profile.id)).toHaveLength(1);
@@ -466,10 +530,10 @@ describe('offline training database integration', () => {
   it('upgrades version 2 without losing old workouts and can initialize again', async () => {
     const { sqlite, db, repositories, profile } = await setup();
     await repositories.workouts.upsert(profile.id, '2026-08-01', 'CARDIO');
-    sqlite.exec('DROP TABLE training_weekly_plan; DROP TABLE workout_drafts; DROP TABLE training_favorites; DROP TABLE training_sessions; DROP TABLE training_programs; DROP TABLE training_exercises; PRAGMA user_version = 2');
+    sqlite.exec('DROP TABLE profile_vacations; DROP TABLE training_weekly_plan; DROP TABLE workout_drafts; DROP TABLE training_favorites; DROP TABLE training_sessions; DROP TABLE training_programs; DROP TABLE training_exercises; PRAGMA user_version = 2');
     await migrateDatabase(db); await migrateDatabase(db);
     expect((await repositories.workouts.listForProfile(profile.id))[0]!.type).toBe('CARDIO');
-    expect(sqlite.prepare('PRAGMA user_version').get()).toMatchObject({ user_version: 6 });
+    expect(sqlite.prepare('PRAGMA user_version').get()).toMatchObject({ user_version: 7 });
   });
   it('atomically saves and edits one mixed day, preserving its id and exposing calendar details', async () => {
     const { training, repositories, profile, input, strength } = await setup();
@@ -512,7 +576,7 @@ describe('offline training database integration', () => {
     await repositories.profiles.remove(profile.id);
     expect(await training.programs()).toEqual([]);
   });
-  it('round-trips guides, tags, favorites, plans, programs, strength and cardio in version 6 backups', async () => {
+  it('round-trips guides, tags, favorites, plans, programs, strength and cardio in current backups', async () => {
     const { training, db, profile, input } = await setup();
     const custom = await training.addExercise(profile.id, 'Custom ride', 'CARDIO', 'Set the saddle first', { muscleGroup: 'legs', equipment: ['bike'] });
     await training.setFavorite(profile.id, custom.id, true);
@@ -523,7 +587,7 @@ describe('offline training database integration', () => {
     await training.setPlanDay({ profileId: profile.id, weekday: 1, programId: null });
     await training.saveSession({ ...input, items });
     const backup = await buildBackup(db);
-    expect(validateBackup(JSON.parse(JSON.stringify(backup)))).toMatchObject({ version: 6, exercises: [custom], favorites: backup.favorites, weeklyPlan: backup.weeklyPlan });
+    expect(validateBackup(JSON.parse(JSON.stringify(backup)))).toMatchObject({ version: 7, exercises: [custom], favorites: backup.favorites, weeklyPlan: backup.weeklyPlan });
     await restoreBackup(db, backup);
     const restored = await buildBackup(db);
     expect(restored.sessions).toEqual(backup.sessions); expect(restored.programs).toEqual(backup.programs); expect(restored.exercises).toEqual(backup.exercises);
@@ -536,7 +600,7 @@ describe('offline training database integration', () => {
     const content = { name: input.name, notes: '', items: input.items.map((item) => toDraft(item)), rest: defaultRestSettings() };
     await training.saveSession(input);
     await createWorkoutDraftRepository(db).save(profile.id, input.date, content);
-    sqlite.exec('DROP TABLE training_weekly_plan; DROP TABLE training_favorites; ALTER TABLE training_exercises DROP COLUMN muscle_group; ALTER TABLE training_exercises DROP COLUMN equipment; PRAGMA user_version = 4');
+    sqlite.exec('DROP TABLE profile_vacations; DROP TABLE training_weekly_plan; DROP TABLE training_favorites; ALTER TABLE training_exercises DROP COLUMN muscle_group; ALTER TABLE training_exercises DROP COLUMN equipment; PRAGMA user_version = 4');
     await migrateDatabase(db); await migrateDatabase(db);
     expect(await training.exercises(profile.id)).toEqual([custom]);
     expect(await training.favorites(profile.id)).toEqual([]);

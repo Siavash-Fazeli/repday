@@ -1,6 +1,6 @@
 import { SQLiteDatabase } from 'expo-sqlite';
 
-const DATABASE_VERSION = 6;
+const DATABASE_VERSION = 7;
 
 export async function migrateDatabase(db: SQLiteDatabase): Promise<void> {
   await db.execAsync('PRAGMA foreign_keys = ON;');
@@ -171,6 +171,21 @@ export async function migrateDatabase(db: SQLiteDatabase): Promise<void> {
         );
         CREATE INDEX idx_weekly_plan_program ON training_weekly_plan(program_id);
         PRAGMA user_version = 6;
+      `);
+    });
+  }
+
+  if (version < 7) {
+    await db.withTransactionAsync(async () => {
+      await db.execAsync(`
+        CREATE TABLE profile_vacations (
+          id TEXT PRIMARY KEY NOT NULL,
+          profile_id TEXT NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+          start_date TEXT NOT NULL,
+          end_date TEXT NOT NULL CHECK (end_date >= start_date)
+        );
+        CREATE INDEX idx_profile_vacations_dates ON profile_vacations(profile_id, start_date);
+        PRAGMA user_version = 7;
       `);
     });
   }

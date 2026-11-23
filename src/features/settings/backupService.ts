@@ -5,6 +5,7 @@ import { SQLiteDatabase } from 'expo-sqlite';
 
 import { createRepositories } from '@/database/repositories';
 import { createTrainingRepository } from '@/database/trainingRepository';
+import { createVacationRepository } from '@/database/vacationRepository';
 import { BACKUP_VERSION, RepDayBackup, validateBackup } from './backup';
 
 const SELECTED_PROFILE_KEY = 'selected_profile_id';
@@ -13,12 +14,13 @@ export async function buildBackup(db: SQLiteDatabase): Promise<RepDayBackup> {
   const repositories = createRepositories(db);
   const training = createTrainingRepository(db);
   const [exercises, programs, sessions, favorites, weeklyPlan] = await Promise.all([training.exercises(), training.programs(), training.sessions(), training.favorites(), training.weeklyPlan()]);
-  const [profiles, workouts, measurements, weeklyGoals, selectedProfileId] = await Promise.all([
+  const [profiles, workouts, measurements, weeklyGoals, selectedProfileId, vacations] = await Promise.all([
     repositories.profiles.list(),
     repositories.workouts.listAll(),
     repositories.measurements.listAll(),
     repositories.weeklyGoals.listAll(),
     repositories.settings.get(SELECTED_PROFILE_KEY),
+    createVacationRepository(db).listAll(),
   ]);
   return {
     version: BACKUP_VERSION,
@@ -32,6 +34,7 @@ export async function buildBackup(db: SQLiteDatabase): Promise<RepDayBackup> {
     sessions,
     favorites,
     weeklyPlan,
+    vacations,
     settings: { selectedProfileId },
   };
 }
@@ -87,6 +90,12 @@ export async function restoreBackup(db: SQLiteDatabase, backup: RepDayBackup): P
         `INSERT INTO workout_entries (id, profile_id, date, type, created_at, updated_at)
          VALUES (?, ?, ?, ?, ?, ?)`,
         entry.id, entry.profileId, entry.date, entry.type, entry.createdAt, entry.updatedAt,
+      );
+    }
+    for (const range of normalized.vacations) {
+      await db.runAsync(
+        'INSERT INTO profile_vacations (id, profile_id, start_date, end_date) VALUES (?, ?, ?, ?)',
+        range.id, range.profileId, range.startDate, range.endDate,
       );
     }
     for (const measurement of normalized.measurements) {

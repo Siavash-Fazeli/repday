@@ -47,6 +47,7 @@ export default function PrivacyScreen() {
         <PrivacySection icon="person-circle-outline" title={t('noAccountTitle')} copy={t('noAccountCopy')} />
         <PrivacySection icon="phone-portrait-outline" title={t('storedDataTitle')} copy={t('storedDataCopy')} />
         <PrivacySection icon="barbell-outline" title={t('training')} copy={`${t('trainingDataCopy')} ${t('draftHelp')} ${t('draftBackupHelp')} ${t('trainingResetCopy')}`} />
+        <PrivacySection icon="sunny-outline" title={t('vacationDays')} copy={t('vacationPrivacyCopy')} />
         <PrivacySection icon="shield-checkmark-outline" title={t('sharingTitle')} copy={t('sharingCopy')} />
         <PrivacySection icon="trash-outline" title={t('deletionTitle')} copy={t('deletionCopy')} />
         <PrivacySection icon="document-outline" title={t('filesTitle')} copy={t('filesCopy')} />

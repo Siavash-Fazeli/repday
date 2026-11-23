@@ -59,6 +59,7 @@ export default function BackupScreen() {
         <AppText variant="title">{t('exportData')}</AppText>
         <AppText muted>{t('privateCopy')}</AppText>
         <AppText muted>{t('trainingDataCopy')}</AppText>
+        <AppText muted>{t('vacationBackupCopy')}</AppText>
         <AppText muted>{t('draftBackupHelp')}</AppText>
         <AppButton label={t('exportData')} icon="share-outline" onPress={() => void exportBackup(db).catch(showError)} />
       </Surface>

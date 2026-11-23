@@ -37,10 +37,12 @@ export function YearHeatmap({
   entries,
   year,
   trackingStartDate,
+  vacationDates,
 }: {
   entries: WorkoutEntry[];
   year: number;
   trackingStartDate: string;
+  vacationDates?: ReadonlySet<string>;
 }) {
   const { colors, radius } = useAppTheme();
   const { locale, t } = useI18n();
@@ -122,6 +124,7 @@ export function YearHeatmap({
         <Legend color={colors.strength} label={t('strength')} />
         <Legend color={colors.cardio} label={t('cardio')} />
         <SplitLegend left={colors.strength} right={colors.cardio} label={t('both')} />
+        {Boolean(vacationDates?.size) && <Legend color={colors.warning} label={t('vacationDay')} />}
         {trackingStartDate > `${year}-01-01` ? (
           <Legend color={colors.surfaceMuted} label={t('notTracked')} faded />
         ) : null}
@@ -184,7 +187,8 @@ export function YearHeatmap({
                       const future = date ? date > today : false;
                       const untracked = date ? date < trackingStartDate : false;
                       const isToday = date === today;
-                      const status = untracked
+                      const vacation = !!date && vacationDates?.has(date);
+                      const status = vacation ? t('vacationDay') : untracked
                         ? t('notTracked')
                         : workoutType
                           ? workoutLabel(workoutType, t)
@@ -200,8 +204,8 @@ export function YearHeatmap({
                             {
                               borderRadius: radius.sm / 2,
                               borderColor: isToday ? colors.primary : 'transparent',
-                              backgroundColor: workoutType ? workoutColor(workoutType, colors) : colors.surfaceMuted,
-                              opacity: untracked ? 0.2 : future ? 0.42 : 1,
+                              backgroundColor: vacation ? colors.warning : workoutType ? workoutColor(workoutType, colors) : colors.surfaceMuted,
+                              opacity: vacation ? 1 : untracked ? 0.2 : future ? 0.42 : 1,
                             },
                             !date && styles.hiddenCell,
                           ]}

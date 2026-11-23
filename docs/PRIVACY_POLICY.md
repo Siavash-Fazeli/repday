@@ -10,7 +10,7 @@ RepDay lets you enter local profile details, workout dates and categories, weekl
 
 ## Storage and collection
 
-RepDay stores profiles, workouts, measurements, settings, and calculated estimates in its local database on your device. RepDay does not operate a backend, create an online account, collect analytics, show advertising, or automatically transmit this information to the developer or a third party.
+RepDay stores profiles, workouts, measurements, vacation date ranges, settings, and calculated estimates in its local database on your device. RepDay does not operate a backend, create an online account, collect analytics, show advertising, or automatically transmit this information to the developer or a third party.
 
 Unfinished workout drafts, including partially entered values and rest-timer state, are also saved locally so you can resume them. These drafts are excluded from exported JSON backups. Finalizing or discarding a draft clears it; resetting workout history, restoring a backup or deleting its profile also clears the relevant drafts.
 
@@ -18,7 +18,7 @@ Your operating system may include local RepDay data in a device backup according
 
 ## Backup files and sharing
 
-When you choose to export a backup, RepDay creates a JSON file containing your local RepDay data and opens the operating system's share sheet. You choose the app or location that receives the file. When you import a backup, RepDay reads only the file you select. Any third-party storage or sharing service you choose is governed by that service's privacy policy.
+When you choose to export a backup, RepDay creates a JSON file containing your local RepDay data, including any vacation dates, and opens the operating system's share sheet. You choose the app or location that receives the file. When you import a backup, RepDay reads only the file you select. Any third-party storage or sharing service you choose is governed by that service's privacy policy.
 
 ## Retention and deletion
 

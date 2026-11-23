@@ -21,8 +21,8 @@ describe('backup validation', () => {
     };
     expect(validateBackup(backup)).toEqual({
       ...backup,
-      version: 6,
-      exercises: [], programs: [], sessions: [], favorites: [], weeklyPlan: [],
+      version: 7,
+      exercises: [], programs: [], sessions: [], favorites: [], weeklyPlan: [], vacations: [],
       profiles: [{ ...legacyProfile, trackingStartDate: '2026-08-13' }],
       weeklyGoals: [{ profileId: 'p1', effectiveFrom: '2026-08-13', weeklyGoal: 4 }],
     });
@@ -38,7 +38,7 @@ describe('backup validation', () => {
       weeklyGoals: [{ profileId: 'p1', effectiveFrom: '2026-08-10', weeklyGoal: 4 }],
       settings: { selectedProfileId: 'p1' },
     };
-    expect(validateBackup(backup)).toEqual({ ...backup, version: 6, exercises: [], programs: [], sessions: [], favorites: [], weeklyPlan: [] });
+    expect(validateBackup(backup)).toEqual({ ...backup, version: 7, exercises: [], programs: [], sessions: [], favorites: [], weeklyPlan: [], vacations: [] });
   });
 
   it('rejects current backups whose tracking and goal history disagree with the profile', () => {

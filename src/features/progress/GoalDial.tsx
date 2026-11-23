@@ -39,8 +39,7 @@ export function GoalDial({ percentage, pacePercentage, workoutDays, goal, access
           strokeLinecap="round"
           strokeDasharray={`${CIRCUMFERENCE} ${CIRCUMFERENCE}`}
           strokeDashoffset={CIRCUMFERENCE * (1 - boundedProgress / 100)}
-          rotation={-90}
-          origin={`${SIZE / 2}, ${SIZE / 2}`}
+          transform={`rotate(-90 ${SIZE / 2} ${SIZE / 2})`}
         />
         {pacePercentage > 0 && pacePercentage < 100 ? (
           <Circle cx={markerX} cy={markerY} r={5} fill={colors.surface} stroke={colors.warning} strokeWidth={3} />

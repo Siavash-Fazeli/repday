@@ -1,4 +1,5 @@
 import { trainingEn, trainingTr } from './training';
+import { vacationEn, vacationTr } from './vacations';
 
 export const LANGUAGES = [
   { code: 'en', locale: 'en-GB', nativeName: 'English', flag: '🇬🇧' },
@@ -24,6 +25,7 @@ export type LanguagePreference = LanguageCode | 'system';
 
 const en = {
   ...trainingEn,
+  ...vacationEn,
   systemDefault: 'System default', followsDevice: 'Follows your device language', language: 'Language', chooseLanguage: 'Choose language', deviceLanguage: 'Device language', selectedLanguage: 'Selected language', useDeviceLanguage: 'Use device language',
   settings: 'Settings', calendar: 'Calendar', progress: 'Progress', body: 'Body', profile: 'Profile', data: 'Data', application: 'Application',
   reminders: 'Reminders', dailyReminder: 'Daily workout reminder', dailyReminderDetail: 'At 22:00, only when today has no workout', reminderPermissionTitle: 'Turn on workout reminders?', reminderPermissionMessage: 'RepDay can remind you at 22:00 when you have not logged a workout that day. You can turn this off anytime in Settings.', enableReminders: 'Turn on reminders', notNow: 'Not now', notificationPermissionDenied: 'Notifications are turned off', notificationPermissionHelp: 'Allow notifications for RepDay in your device settings to use workout reminders.', openSettings: 'Open settings', notificationTitle: 'Is today\'s workout logged?', notificationBody: 'If you trained today, do not forget to record it in RepDay.',
@@ -214,7 +216,8 @@ const legalLinkCatalogs: Record<LanguageCode, Catalog> = {
 
 export function translate(language: LanguageCode, key: TranslationKey, params?: Record<string, string | number>): string {
   const trainingCatalog: Catalog = language === 'tr' ? trainingTr : trainingEn;
-  let value = trainingCatalog[key] ?? reminderCatalogs[language]?.[key] ?? progressCatalogs[language]?.[key] ?? legalLinkCatalogs[language]?.[key] ?? supplementalCatalogs[language]?.[key] ?? catalogs[language]?.[key] ?? en[key];
+  const vacationCatalog: Catalog = language === 'tr' ? vacationTr : vacationEn;
+  let value = vacationCatalog[key] ?? trainingCatalog[key] ?? reminderCatalogs[language]?.[key] ?? progressCatalogs[language]?.[key] ?? legalLinkCatalogs[language]?.[key] ?? supplementalCatalogs[language]?.[key] ?? catalogs[language]?.[key] ?? en[key];
   if (params) for (const [name, replacement] of Object.entries(params)) value = value.replaceAll(`{${name}}`, String(replacement));
   return value;
 }

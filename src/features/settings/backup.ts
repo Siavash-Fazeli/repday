@@ -10,9 +10,10 @@ import { isDateKey, toDateKey } from '@/utils/date';
 import { builtinExercises, Exercise, TrainingProgram, TrainingSession, trainingType, validExercise, validProgram, validSession } from '@/features/training/model';
 import type { ExerciseFavorite } from '@/database/trainingRepository';
 import { validPlanDay, WeeklyPlanDay } from '@/features/training/weeklyPlan';
+import { Vacation, vacationIssue } from '@/features/vacations/vacations';
 
 const LEGACY_BACKUP_VERSION = 1;
-export const BACKUP_VERSION = 6 as const;
+export const BACKUP_VERSION = 7 as const;
 
 export interface RepDayBackup {
   version: typeof BACKUP_VERSION;
@@ -26,6 +27,7 @@ export interface RepDayBackup {
   sessions: TrainingSession[];
   favorites: ExerciseFavorite[];
   weeklyPlan: WeeklyPlanDay[];
+  vacations: Vacation[];
   settings: {
     selectedProfileId: string | null;
   };
@@ -104,7 +106,7 @@ function trackingStartForLegacyProfile(profile: BackupProfileRecord, workouts: W
 
 export function validateBackup(value: unknown): RepDayBackup {
   if (!isObject(value)) throw new Error('This file is not a RepDay backup.');
-  if (value.version !== LEGACY_BACKUP_VERSION && value.version !== 2 && value.version !== 3 && value.version !== 4 && value.version !== 5 && value.version !== BACKUP_VERSION) {
+  if (value.version !== LEGACY_BACKUP_VERSION && value.version !== 2 && value.version !== 3 && value.version !== 4 && value.version !== 5 && value.version !== 6 && value.version !== BACKUP_VERSION) {
     throw new Error('This backup version is not supported.');
   }
   if (!isString(value.exportedAt) || !Array.isArray(value.profiles) || !Array.isArray(value.workouts) ||
@@ -178,7 +180,7 @@ export function validateBackup(value: unknown): RepDayBackup {
   let exercises: Exercise[] = [];
   let programs: TrainingProgram[] = [];
   let sessions: TrainingSession[] = [];
-  if (value.version === 3 || value.version === 4 || value.version === 5 || value.version === BACKUP_VERSION) {
+  if (typeof value.version === 'number' && value.version >= 3) {
     if (!Array.isArray(value.exercises) || !value.exercises.every(validExercise) ||
         !Array.isArray(value.programs) || !value.programs.every(validProgram) ||
         !Array.isArray(value.sessions) || !value.sessions.every(validSession)) throw new Error('The backup contains invalid training records.');
@@ -200,7 +202,7 @@ export function validateBackup(value: unknown): RepDayBackup {
       w.date === session.date && w.type === trainingType(session.items)))) throw new Error('The backup contains an invalid workout reference.');
   }
   let favorites: ExerciseFavorite[] = [];
-  if (value.version === 4 || value.version === 5 || value.version === BACKUP_VERSION) {
+  if (typeof value.version === 'number' && value.version >= 4) {
     const library = [...builtinExercises(), ...exercises];
     if (!Array.isArray(value.favorites) || !value.favorites.every((favorite: unknown) => isObject(favorite) &&
       typeof favorite.profileId === 'string' && profileIds.has(favorite.profileId) && typeof favorite.exerciseId === 'string' &&
@@ -211,12 +213,32 @@ export function validateBackup(value: unknown): RepDayBackup {
     if (new Set(favorites.map((favorite) => `${favorite.profileId}\u0000${favorite.exerciseId}`)).size !== favorites.length) throw new Error('The backup contains duplicate favorites.');
   }
   let weeklyPlan: WeeklyPlanDay[] = [];
-  if (value.version === 5 || value.version === BACKUP_VERSION) {
+  if (typeof value.version === 'number' && value.version >= 5) {
     if (!Array.isArray(value.weeklyPlan) || !value.weeklyPlan.every(validPlanDay)) throw new Error('The backup contains invalid weekly plan days.');
     weeklyPlan = value.weeklyPlan;
     if (weeklyPlan.some((day) => !profileIds.has(day.profileId) || (day.programId !== null &&
       !programs.some((program) => program.id === day.programId && program.profileId === day.profileId)))) throw new Error('The backup contains an invalid weekly plan reference.');
     if (new Set(weeklyPlan.map((day) => `${day.profileId}\u0000${day.weekday}`)).size !== weeklyPlan.length) throw new Error('The backup contains duplicate weekly plan days.');
+  }
+  const vacations: Vacation[] = [];
+  if (value.version === BACKUP_VERSION) {
+    if (!Array.isArray(value.vacations)) throw new Error('The backup is missing vacation data.');
+    const ids = new Set<string>();
+    const byProfile = new Map<string, Vacation[]>();
+    for (const range of value.vacations as unknown[]) {
+      if (!isObject(range) || !isString(range.id) || !range.id.trim() || ids.has(range.id) ||
+          !isString(range.profileId) || !profileIds.has(range.profileId) ||
+          !isString(range.startDate) || !isString(range.endDate)) {
+        throw new Error('The backup contains invalid vacation records.');
+      }
+      const vacation = { id: range.id, profileId: range.profileId, startDate: range.startDate, endDate: range.endDate };
+      const profileRanges = byProfile.get(vacation.profileId) ?? [];
+      if (vacationIssue(vacation, profileRanges)) throw new Error('The backup contains invalid vacation dates or allowance.');
+      profileRanges.push(vacation);
+      byProfile.set(vacation.profileId, profileRanges);
+      ids.add(vacation.id);
+      vacations.push(vacation);
+    }
   }
   return {
     version: BACKUP_VERSION,
@@ -230,6 +252,7 @@ export function validateBackup(value: unknown): RepDayBackup {
     sessions,
     favorites,
     weeklyPlan,
+    vacations,
     settings: { selectedProfileId: selected as string | null },
   };
 }

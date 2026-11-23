@@ -139,7 +139,7 @@ Profile deletion cascades to related workout and measurement rows. Data reset op
 
 ## Backup and restore
 
-Export builds a JSON document with `version: 6`, an export timestamp, every profile, goal history, workouts, measurements, custom exercises with tags, favorites, programs, weekly plans, detailed logs (including optional RPE) and the selected-profile setting. Versions 1–5 remain importable. Versions 1 and 2 normalize to empty training collections; version 3 retains training records with empty favorites; version 4 retains favorites and tags; version 5 also retains weekly plans. Versions 1–4 receive an empty weekly plan. Older sets stay unrated. The native share sheet can save the file to Files, iCloud Drive, Google Drive, or another installed provider.
+Export builds a JSON document with `version: 7`, an export timestamp, every profile, goal history, workouts, measurements, custom exercises with tags, favorites, programs, weekly plans, detailed logs (including optional RPE), vacation dates, and the selected-profile setting. Versions 1–6 remain importable. Each older format receives empty collections for features it did not store. Sets without an RPE score stay unrated. The native share sheet can save the file to Files, iCloud Drive, Google Drive, or another installed provider.
 
 Import uses the native document picker, parses and validates the backup version and records, verifies profile relationships and goal-history invariants, asks for destructive confirmation, then replaces profile data inside one SQLite transaction. A parse, validation, constraint, or insertion failure rolls back the restore instead of leaving partial data. Device-level language and reminder preferences are deliberately preserved.
 

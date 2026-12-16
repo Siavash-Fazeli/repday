@@ -106,6 +106,36 @@ describe('offline training database integration', () => {
     expect(results.map((result) => result.status).sort()).toEqual(['fulfilled', 'rejected']);
     expect(await createVacationRepository(db).list(profile.id)).toHaveLength(1);
   });
+
+  it('blocks new entries and edits on inclusive vacation dates, without deleting saved data', async () => {
+    const { db, profile, repositories, training, input, strength } = await setup();
+    const vacations = createVacationRepository(db);
+    const drafts = createWorkoutDraftRepository(db);
+    const form = { date: input.date, weightKg: 80, waistCm: 85, neckCm: 37, hipsCm: null, estimatedBodyFatPercentage: 20 };
+    const draft = { name: 'Draft', notes: '', items: [toDraft(strength)], rest: defaultRestSettings() };
+    await training.saveSession(input);
+    const measurement = await repositories.measurements.create(profile.id, form);
+    await drafts.save(profile.id, input.date, draft);
+    const before = await buildBackup(db);
+    const range = await vacations.save(profile.id, { startDate: input.date, endDate: '2026-08-03' });
+    const lastDay = range.endDate;
+    await expect(repositories.workouts.upsert(profile.id, lastDay, 'CARDIO')).rejects.toThrow('vacationEntryBlocked');
+    await expect(training.saveSession({ ...input, notes: 'Change' })).rejects.toThrow('vacationEntryBlocked');
+    await expect(drafts.save(profile.id, input.date, { ...draft, notes: 'Change' })).rejects.toThrow('vacationEntryBlocked');
+    await expect(repositories.measurements.create(profile.id, { ...form, date: lastDay })).rejects.toThrow('vacationEntryBlocked');
+    await expect(repositories.measurements.update(measurement.id, { ...form, date: lastDay })).rejects.toThrow('vacationEntryBlocked');
+    await expect(repositories.measurements.get(measurement.id)).resolves.toEqual(measurement);
+    await expect(drafts.get(profile.id, input.date)).resolves.toMatchObject(draft);
+    await expect(training.sessions(profile.id)).resolves.toEqual(before.sessions);
+
+    const other = await repositories.profiles.create({ name: 'Other', sex: 'MALE', heightCm: 180, weeklyGoal: 3 });
+    await expect(training.saveSession({ ...input, profileId: other.id })).resolves.toBeUndefined();
+    await expect(repositories.workouts.upsert(profile.id, '2026-08-04', 'CARDIO')).resolves.toBeUndefined();
+    await vacations.save(profile.id, { ...range, endDate: '2026-08-02' }, range.id);
+    await expect(repositories.measurements.update(measurement.id, { ...form, date: lastDay })).resolves.toBeUndefined();
+    await vacations.remove(profile.id, range.id);
+    await expect(training.saveSession({ ...input, notes: 'Change' })).resolves.toBeUndefined();
+  });
   it('persists repeated targets as a local draft, then saves only completed work without changing its source or creating a program', async () => {
     const { db, training, profile, input, strength, cardio } = await setup();
     const rated = { ...strength, sets: [{ weightKg: 60, reps: 8, rpe: 8.5 }, { weightKg: 50, reps: 10 }] };

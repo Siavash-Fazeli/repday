@@ -2,16 +2,16 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { AppButton } from '@/components/AppButton';
 import { AppText } from '@/components/AppText';
 import { DatePickerField } from '@/components/DatePickerField';
-import { FormField } from '@/components/FormField';
 import { Screen } from '@/components/Screen';
 import { Surface } from '@/components/Surface';
 import { createVacationRepository } from '@/database/vacationRepository';
 import { useProfiles } from '@/features/profiles/ProfileContext';
+import { useReminders } from '@/features/reminders/ReminderContext';
 import { ANNUAL_VACATION_DAYS, daysInRange, Vacation, VacationDates, vacationDaysInYear, VacationValidationError } from '@/features/vacations/vacations';
 import { useI18n } from '@/i18n/I18nContext';
 import { TranslationKey } from '@/i18n/translations';
@@ -32,6 +32,7 @@ type Editor = VacationDates & { id?: string };
 function VacationManager({ profileId, profileName, initialDate }: { profileId: string; profileName: string; initialDate: string }) {
   const db = useSQLiteContext();
   const repository = useMemo(() => createVacationRepository(db), [db]);
+  const { refresh: refreshReminders } = useReminders();
   const { locale, t } = useI18n();
   const { colors } = useAppTheme();
   const [vacations, setVacations] = useState<Vacation[] | null>(null);
@@ -94,20 +95,17 @@ function VacationManager({ profileId, profileName, initialDate }: { profileId: s
     return <Screen contentContainerStyle={styles.content}>
       <Surface style={styles.card}>
         <AppText variant="title">{t(edit.id ? 'vacationEdit' : 'vacationAdd')}</AppText>
-        {fields.map(({ key, label }) => Platform.OS === 'web'
-          ? <FormField key={key} label={label} value={edit[key]} placeholder={t('vacationDateFormat')} maxLength={10} editable={!busy}
-            onChangeText={(value) => update(key, value)} />
-          : <View key={key} pointerEvents={busy ? 'none' : 'auto'}>
-            <DatePickerField label={label} value={edit[key]} minimumDate={key === 'endDate' ? parseDateKey(edit.startDate) : earliest} maximumDate={latest} onChange={(value) => {
-              if (key === 'startDate' && value > edit.endDate) {
-                setError(null);
-                setEdit({ ...edit, startDate: value, endDate: value });
-              } else update(key, value);
-            }} />
-          </View>)}
+        {fields.map(({ key, label }) => <DatePickerField key={key} label={label} value={edit[key]} selectOnTap disabled={busy}
+          minimumDate={key === 'endDate' ? parseDateKey(edit.startDate) : earliest} maximumDate={latest} onChange={(value) => {
+            if (key === 'startDate' && value > edit.endDate) {
+              setError(null);
+              setEdit({ ...edit, startDate: value, endDate: value });
+            } else update(key, value);
+          }} />)}
         {message}
         <AppButton label={t('vacationSave')} icon="checkmark" loading={busy} onPress={() => void run(async () => {
           const saved = await repository.save(profileId, { startDate: edit.startDate.trim(), endDate: edit.endDate.trim() }, edit.id);
+          await refreshReminders();
           setVacations((previous) => [...(previous ?? []).filter((range) => range.id !== saved.id), saved]);
           if (saved.startDate > yearEnd || saved.endDate < yearStart) setYear(Number(saved.startDate.slice(0, 4)));
           setEdit(null);
@@ -124,6 +122,7 @@ function VacationManager({ profileId, profileName, initialDate }: { profileId: s
       {message}
       <AppButton label={t('vacationRemove')} variant="danger" loading={busy} onPress={() => void run(async () => {
         await repository.remove(profileId, deleting.id);
+        await refreshReminders();
         setVacations((previous) => (previous ?? []).filter((range) => range.id !== deleting.id));
         setDeleting(null);
       })} />

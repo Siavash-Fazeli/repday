@@ -20,6 +20,12 @@ export class VacationValidationError extends Error {
   }
 }
 
+export class VacationEntryError extends Error {
+  constructor() {
+    super('vacationEntryBlocked');
+  }
+}
+
 export function validVacationDates({ startDate, endDate }: VacationDates): boolean {
   return typeof startDate === 'string' && typeof endDate === 'string' &&
     startDate >= '1000-01-01' && isDateKey(startDate) && isDateKey(endDate) && startDate <= endDate;

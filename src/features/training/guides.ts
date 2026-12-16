@@ -65,6 +65,21 @@ const guides: Record<string, Guide> = {
     en: { equipment: 'Floor or stable raised support', steps: ['Place hands slightly wider than shoulders and align your body.', 'Bend elbows and lower the chest without sagging at the hips.', 'Push the floor away to return.'], tip: 'Use a stable raised surface if needed; keep elbows from flaring straight out.' },
     tr: { equipment: 'Zemin veya sabit yükselti', steps: ['Ellerini omuzlarından biraz geniş yerleştir; vücudunu hizala.', 'Kalçanı düşürmeden dirseklerini bük ve göğsünü alçalt.', 'Zemini iterek başlangıca dön.'], tip: 'Gerekirse ellerini sabit bir yükseltiye koy. Dirseklerini doğrudan yanlara açma.' },
   },
+  bridge: {
+    source: `${nasm}floor-bridge`,
+    en: { equipment: 'Floor or exercise mat', steps: ['Lie on your back with knees bent and feet flat.', 'Press through your feet to lift your hips until shoulders, hips and knees form a line.', 'Lower your pelvis with control.'], tip: 'Keep your upper back supported and avoid arching your lower back.' },
+    tr: { equipment: 'Zemin veya egzersiz matı', steps: ['Dizlerin bükülü, ayak tabanların yerde olacak şekilde sırtüstü uzan.', 'Ayaklarınla zemini it ve omuz, kalça ve dizlerin aynı hizaya gelene kadar kalçanı kaldır.', 'Kalçanı kontrollü biçimde indir.'], tip: 'Sırtının üst kısmını yerde tut ve belini aşırı çukurlaştırma.' },
+  },
+  lateralraise: {
+    source: `${ace}26/lateral-raise/`,
+    en: { equipment: 'Two dumbbells', steps: ['Stand tall with a dumbbell at each side and a slight bend in each elbow.', 'Raise the weights out to the sides until the arms are about shoulder height.', 'Lower both weights smoothly.'], tip: 'Use a load that lets you keep the torso still throughout.' },
+    tr: { equipment: 'İki dambıl', steps: ['Her iki yanında bir dambıl tutarak dik dur ve dirseklerini hafifçe bük.', 'Kolların omuz hizasına gelene kadar dambılları yana kaldır.', 'İki dambılı da kontrollü biçimde indir.'], tip: 'Hareket boyunca gövdeni sabit tutabileceğin bir ağırlık kullan.' },
+  },
+  calfraise: {
+    source: 'https://www.mayoclinic.org/healthy-lifestyle/fitness/multimedia/calf-raise/vid-20084681',
+    en: { equipment: 'Flat floor and optional dumbbells', steps: ['Stand with both feet flat and your weight evenly distributed.', 'Rise onto the balls of your feet, lifting both heels.', 'Lower your heels slowly until both feet are flat.'], tip: 'Use a stable support for balance if needed.' },
+    tr: { equipment: 'Düz zemin ve isteğe bağlı dambıl', steps: ['Ayak tabanların yerde, ağırlığın iki ayağına eşit dağılmış biçimde dur.', 'Ağırlığını ayaklarının ön kısmına aktararak iki topuğunu kaldır.', 'Ayak tabanların tekrar yere basana kadar topuklarını yavaşça indir.'], tip: 'Gerekirse dengeni korumak için sağlam bir destek kullan.' },
+  },
   run: {
     source: 'https://www.nhs.uk/better-health/get-active/get-running-with-couch-to-5k/',
     en: { equipment: 'Suitable shoes and a safe route or treadmill', steps: ['Begin with easy walking.', 'Move into a comfortable jog; alternate walking and jogging as needed.', 'Finish by gradually slowing down.'], tip: 'Build duration gradually. Use the treadmill safety clip when available.' },

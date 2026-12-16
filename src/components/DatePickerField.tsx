@@ -1,9 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { DateTimePicker } from '@expo/ui/community/datetime-picker';
 import { useState } from 'react';
-import { Keyboard, Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Keyboard, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { AppText } from './AppText';
+import { CalendarDayPicker } from './CalendarDayPicker';
 import { useI18n } from '@/i18n/I18nContext';
 import { useAppTheme } from '@/theme/theme';
 import { formatDisplayDate, parseDateKey, toDateKey } from '@/utils/date';
@@ -15,9 +16,11 @@ interface DatePickerFieldProps {
   minimumDate?: Date;
   maximumDate?: Date;
   error?: string;
+  selectOnTap?: boolean;
+  disabled?: boolean;
 }
 
-export function DatePickerField({ label, value, onChange, minimumDate, maximumDate, error }: DatePickerFieldProps) {
+export function DatePickerField({ label, value, onChange, minimumDate, maximumDate, error, selectOnTap, disabled }: DatePickerFieldProps) {
   const { colors, dark, radius } = useAppTheme();
   const { locale, t } = useI18n();
   const current = parseDateKey(value);
@@ -40,6 +43,8 @@ export function DatePickerField({ label, value, onChange, minimumDate, maximumDa
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${label}: ${formatDisplayDate(value, undefined, locale)}`}
+        accessibilityState={{ disabled, expanded: open }}
+        disabled={disabled}
         onPress={show}
         style={({ pressed }) => [
           styles.field,
@@ -47,7 +52,7 @@ export function DatePickerField({ label, value, onChange, minimumDate, maximumDa
             backgroundColor: colors.surface,
             borderColor: error ? colors.danger : open ? colors.primary : colors.border,
             borderRadius: radius.md,
-            opacity: pressed ? 0.72 : 1,
+            opacity: disabled || pressed ? 0.72 : 1,
           },
         ]}
       >
@@ -59,7 +64,29 @@ export function DatePickerField({ label, value, onChange, minimumDate, maximumDa
       </Pressable>
       {error ? <AppText variant="caption" style={{ color: colors.danger }}>{error}</AppText> : null}
 
-      {open && Platform.OS === 'android' ? (
+      {open && selectOnTap ? (
+        <Modal visible transparent animationType="none" onRequestClose={() => setOpen(false)}>
+          <View style={[styles.overlay, { backgroundColor: colors.overlay }]}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('cancel')} onPress={() => setOpen(false)} style={StyleSheet.absoluteFill} />
+            <View accessibilityViewIsModal style={[styles.sheet, { backgroundColor: colors.surface, borderColor: colors.border, borderRadius: radius.lg }]}>
+              <ScrollView keyboardShouldPersistTaps="handled">
+                <View style={styles.tapHeader}>
+                  <AppText variant="title" style={styles.value}>{label}</AppText>
+                  <Pressable accessibilityRole="button" accessibilityLabel={t('close')} onPress={() => setOpen(false)} style={styles.close}>
+                    <Ionicons name="close" size={23} color={colors.textMuted} />
+                  </Pressable>
+                </View>
+                <CalendarDayPicker value={value}
+                  minimum={minimumDate ? toDateKey(minimumDate) : '1000-01-01'}
+                  maximum={maximumDate ? toDateKey(maximumDate) : '9999-12-31'}
+                  onSelect={(date) => { onChange(date); setOpen(false); }} />
+              </ScrollView>
+            </View>
+          </View>
+        </Modal>
+      ) : null}
+
+      {open && !selectOnTap && Platform.OS === 'android' ? (
         <DateTimePicker
           value={current}
           mode="date"
@@ -75,7 +102,7 @@ export function DatePickerField({ label, value, onChange, minimumDate, maximumDa
         />
       ) : null}
 
-      {Platform.OS === 'ios' ? (
+      {!selectOnTap && Platform.OS === 'ios' ? (
         <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
           <View style={[styles.overlay, { backgroundColor: colors.overlay }]}>
             <Pressable accessibilityRole="button" accessibilityLabel={t('cancel')} onPress={() => setOpen(false)} style={StyleSheet.absoluteFill} />
@@ -118,5 +145,7 @@ const styles = StyleSheet.create({
   overlay: { flex: 1, justifyContent: 'center', padding: 20 },
   sheet: { borderWidth: 1, padding: 16, overflow: 'hidden' },
   sheetHeader: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  tapHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 8 },
+  close: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   picker: { minHeight: 340 },
 });

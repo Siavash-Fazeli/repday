@@ -14,6 +14,18 @@ import { createId } from '@/utils/id';
 import { todayKey } from '@/utils/date';
 import { MAX_PROFILES } from '@/features/profiles/profileValidation';
 import { TrainingItem, trainingType } from '@/features/training/model';
+import { VacationEntryError } from '@/features/vacations/vacations';
+import { VACATION_ON_DATE } from './vacationRepository';
+
+export async function upsertWorkoutEntry(db: SQLiteDatabase, profileId: string, date: string, type: WorkoutType, now: string): Promise<void> {
+  const result = await db.runAsync(
+    `INSERT INTO workout_entries (id, profile_id, date, type, created_at, updated_at)
+     SELECT ?, ?, ?, ?, ?, ? WHERE NOT EXISTS (${VACATION_ON_DATE})
+     ON CONFLICT(profile_id, date) DO UPDATE SET type = excluded.type, updated_at = excluded.updated_at`,
+    createId('workout'), profileId, date, type, now, now, profileId, date,
+  );
+  if (!result.changes) throw new VacationEntryError();
+}
 
 interface ProfileRow {
   id: string;
@@ -241,17 +253,7 @@ export function createRepositories(db: SQLiteDatabase) {
           if (details && trainingType(JSON.parse(details.items) as TrainingItem[]) !== type) {
             throw new Error('Edit the detailed workout to change its category.');
           }
-          await db.runAsync(
-            `INSERT INTO workout_entries (id, profile_id, date, type, created_at, updated_at)
-             VALUES (?, ?, ?, ?, ?, ?)
-             ON CONFLICT(profile_id, date) DO UPDATE SET type = excluded.type, updated_at = excluded.updated_at`,
-            createId('workout'),
-            profileId,
-            date,
-            type,
-            now,
-            now,
-          );
+          await upsertWorkoutEntry(db, profileId, date, type, now);
           await db.runAsync(
             `UPDATE profiles
              SET tracking_start_date = ?
@@ -312,11 +314,11 @@ export function createRepositories(db: SQLiteDatabase) {
           createdAt: now,
           updatedAt: now,
         };
-        await db.runAsync(
+        const result = await db.runAsync(
           `INSERT INTO body_measurements
            (id, profile_id, date, weight_kg, waist_cm, neck_cm, hips_cm,
             estimated_body_fat_percentage, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE NOT EXISTS (${VACATION_ON_DATE})`,
           measurement.id,
           measurement.profileId,
           measurement.date,
@@ -327,13 +329,18 @@ export function createRepositories(db: SQLiteDatabase) {
           measurement.estimatedBodyFatPercentage,
           measurement.createdAt,
           measurement.updatedAt,
+          profileId,
+          input.date,
         );
+        if (!result.changes) throw new VacationEntryError();
         return measurement;
       },
       async update(id: string, input: BodyMeasurementInput): Promise<void> {
-        await db.runAsync(
+        const result = await db.runAsync(
           `UPDATE body_measurements SET date = ?, weight_kg = ?, waist_cm = ?, neck_cm = ?,
-           hips_cm = ?, estimated_body_fat_percentage = ?, updated_at = ? WHERE id = ?`,
+           hips_cm = ?, estimated_body_fat_percentage = ?, updated_at = ? WHERE id = ?
+           AND NOT EXISTS (SELECT 1 FROM profile_vacations
+             WHERE profile_id = body_measurements.profile_id AND ? BETWEEN start_date AND end_date)`,
           input.date,
           input.weightKg,
           input.waistCm,
@@ -342,7 +349,9 @@ export function createRepositories(db: SQLiteDatabase) {
           input.estimatedBodyFatPercentage,
           new Date().toISOString(),
           id,
+          input.date,
         );
+        if (!result.changes && await this.get(id)) throw new VacationEntryError();
       },
       async remove(id: string): Promise<void> {
         await db.runAsync('DELETE FROM body_measurements WHERE id = ?', id);

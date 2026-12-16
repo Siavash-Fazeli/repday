@@ -14,7 +14,7 @@ import { createVacationRepository } from '@/database/vacationRepository';
 import { WorkoutPicker } from '@/features/calendar/WorkoutPicker';
 import { useProfiles } from '@/features/profiles/ProfileContext';
 import { useReminders } from '@/features/reminders/ReminderContext';
-import { Vacation, vacationDateSet } from '@/features/vacations/vacations';
+import { Vacation, VacationEntryError, vacationDateSet } from '@/features/vacations/vacations';
 import { WorkoutIcon } from '@/features/workouts/WorkoutIcon';
 import { WorkoutEntry, WorkoutType } from '@/types/domain';
 import { addMonths, calendarGrid, formatMonth, monthBounds, monthKey, parseDateKey, todayKey } from '@/utils/date';
@@ -38,7 +38,7 @@ export default function CalendarScreen() {
     if (!profileId) return;
     const bounds = monthBounds(month);
     const [entries, vacations] = await Promise.all([
-      repositories.workouts.listRange(profileId, bounds.start, bounds.end), vacationRepository.list(profileId),
+      repositories.workouts.listRange(profileId, bounds.start, bounds.end), vacationRepository.listRange(profileId, bounds.start, bounds.end),
     ]);
     if (active()) setSnapshot({ profileId, month, entries, vacations });
   }, [month, repositories, selectedProfile?.id, vacationRepository]);
@@ -74,7 +74,7 @@ export default function CalendarScreen() {
       await load();
       void refreshReminders();
     } catch (error) {
-      Alert.alert(t('error'), error instanceof Error ? error.message : t('tryAgain'));
+      Alert.alert(t('error'), error instanceof VacationEntryError ? t('vacationEntryBlocked') : error instanceof Error ? error.message : t('tryAgain'));
     }
   };
 
@@ -111,13 +111,14 @@ export default function CalendarScreen() {
             const future = date > today;
             const isToday = date === today;
             const vacation = vacations.has(date);
+            const disabled = future || vacation || !current;
             return (
               <Pressable
                 key={date}
                 accessibilityRole="button"
                 accessibilityLabel={`${parseDateKey(date).getDate()}, ${entry ? (entry.type === 'STRENGTH' ? t('strength') : entry.type === 'CARDIO' ? t('cardio') : t('strengthCardio')) : t('noWorkout')}${vacation ? `, ${t('vacationDay')}` : ''}`}
-                accessibilityState={{ disabled: future }}
-                disabled={future}
+                accessibilityState={{ disabled }}
+                disabled={disabled}
                 onPress={() => setSelectedDate(date)}
                 style={({ pressed }) => [styles.day, { opacity: future && !vacation ? 0.3 : pressed ? 0.6 : 1 }]}
               >
@@ -143,7 +144,7 @@ export default function CalendarScreen() {
       <AppText variant="caption" muted style={styles.tip}>{t('calendarTip')}</AppText>
       <AppButton label={t('vacationManage')} icon="sunny-outline" variant="secondary" style={styles.manage} onPress={() =>
         router.push({ pathname: '/vacations', params: { date: today.startsWith(month) ? today : `${month}-01` } })} />
-      <WorkoutPicker date={selectedDate} selected={activeEntry?.type} hasDetails={activeEntry?.hasDetails} onClose={() => setSelectedDate(null)}
+      <WorkoutPicker date={selectedDate && !vacations.has(selectedDate) ? selectedDate : null} selected={activeEntry?.type} hasDetails={activeEntry?.hasDetails} onClose={() => setSelectedDate(null)}
         onDetails={() => { const date = selectedDate; setSelectedDate(null); if (date) router.push({ pathname: '/training-workout', params: { date } }); }}
         onSelect={(type) => {
           if (type === null && activeEntry?.hasDetails) Alert.alert(t('deleteWorkoutDetails'), t('irreversible'), [

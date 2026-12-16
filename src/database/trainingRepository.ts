@@ -4,6 +4,7 @@ import { createId } from '@/utils/id';
 import { ExerciseMetadata, MuscleGroup } from '@/features/training/exerciseCatalog';
 import { validPlanDay, validWeekday, WeeklyPlanDay } from '@/features/training/weeklyPlan';
 import { programTargetsFromWorkout } from '@/features/training/programFromWorkout';
+import { upsertWorkoutEntry } from './repositories';
 
 export interface ExerciseFavorite { profileId: string; exerciseId: string }
 
@@ -112,9 +113,7 @@ export function createTrainingRepository(db: SQLiteDatabase) {
       const now = new Date().toISOString();
       await db.withTransactionAsync(async () => {
         await repository.checkItems(input.profileId, input.items);
-        await db.runAsync(`INSERT INTO workout_entries (id, profile_id, date, type, created_at, updated_at)
-          VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(profile_id, date) DO UPDATE SET type = excluded.type, updated_at = excluded.updated_at`,
-          createId('workout'), input.profileId, input.date, trainingType(input.items), now, now);
+        await upsertWorkoutEntry(db, input.profileId, input.date, trainingType(input.items), now);
         const workout = await db.getFirstAsync<{ id: string }>('SELECT id FROM workout_entries WHERE profile_id = ? AND date = ?', input.profileId, input.date);
         if (!workout) throw new Error('Workout not found.');
         await db.runAsync(`INSERT INTO training_sessions (workout_id, name, notes, items) VALUES (?, ?, ?, ?)

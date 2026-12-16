@@ -1,12 +1,20 @@
 import type { Exercise, ExerciseKind } from './model';
+import { expandedExercise } from './expandedExercises';
 
 export const muscleLabels = { legs: 'muscleLegs', chest: 'muscleChest', back: 'muscleBack', shoulders: 'muscleShoulders', arms: 'muscleArms', core: 'muscleCore', fullBody: 'muscleFullBody' } as const;
-export const equipmentLabels = { bodyweight: 'equipmentBodyweight', barbell: 'equipmentBarbell', dumbbell: 'equipmentDumbbell', cable: 'equipmentCable', machine: 'equipmentMachine', pullupBar: 'equipmentPullupBar', bike: 'equipmentBike', pool: 'equipmentPool' } as const;
+export const equipmentLabels = {
+  bodyweight: 'equipmentBodyweight', barbell: 'equipmentBarbell', dumbbell: 'equipmentDumbbell',
+  kettlebell: 'equipmentKettlebell', cable: 'equipmentCable', machine: 'equipmentMachine',
+  bench: 'equipmentBench', band: 'equipmentBand', pullupBar: 'equipmentPullupBar',
+  parallelBars: 'equipmentParallelBars', box: 'equipmentBox', abWheel: 'equipmentAbWheel',
+  jumpRope: 'equipmentJumpRope', bike: 'equipmentBike', pool: 'equipmentPool',
+} as const;
 export type MuscleGroup = keyof typeof muscleLabels;
 export type Equipment = keyof typeof equipmentLabels;
 export interface ExerciseMetadata { muscleGroup?: MuscleGroup; equipment?: Equipment[] }
 export const muscleGroups = Object.keys(muscleLabels) as MuscleGroup[];
 export const equipmentTypes = Object.keys(equipmentLabels) as Equipment[];
+export const EXERCISE_PAGE_SIZE = 24;
 
 const metadata: Record<string, ExerciseMetadata> = {
   squat: { muscleGroup: 'legs', equipment: ['bodyweight', 'barbell', 'dumbbell'] },
@@ -21,6 +29,9 @@ const metadata: Record<string, ExerciseMetadata> = {
   lunge: { muscleGroup: 'legs', equipment: ['bodyweight', 'dumbbell', 'barbell'] },
   pullup: { muscleGroup: 'back', equipment: ['pullupBar'] },
   pushup: { muscleGroup: 'chest', equipment: ['bodyweight'] },
+  bridge: { muscleGroup: 'legs', equipment: ['bodyweight'] },
+  lateralraise: { muscleGroup: 'shoulders', equipment: ['dumbbell'] },
+  calfraise: { muscleGroup: 'legs', equipment: ['bodyweight', 'dumbbell'] },
   run: { muscleGroup: 'legs', equipment: ['bodyweight', 'machine'] },
   walk: { muscleGroup: 'legs', equipment: ['bodyweight'] },
   bike: { muscleGroup: 'legs', equipment: ['bike'] },
@@ -40,10 +51,14 @@ export function validMetadata(value: ExerciseMetadata): boolean {
 export interface ExerciseFilter { query: string; kind: ExerciseKind | 'ALL'; muscle: MuscleGroup | 'ALL'; equipment: Equipment | 'ALL'; favoritesOnly: boolean }
 export const emptyExerciseFilter = (): ExerciseFilter => ({ query: '', kind: 'ALL', muscle: 'ALL', equipment: 'ALL', favoritesOnly: false });
 export function filterExercises(exercises: Exercise[], filter: ExerciseFilter, favorites: string[], locale: string, excluded: string[] = []): Exercise[] {
-  const query = filter.query.trim().toLocaleLowerCase(locale);
+  const normalize = (value: string) => value.toLocaleLowerCase(locale).normalize('NFD')
+    .replace(/(\p{Script=Latin})\p{Mark}+/gu, '$1')
+    .replace(/ı/g, 'i').replace(/[^\p{Letter}\p{Number}\p{Mark}]+/gu, ' ').trim();
+  const query = normalize(filter.query);
   return exercises.filter((exercise) => !excluded.includes(exercise.id) &&
     (filter.kind === 'ALL' || exercise.kind === filter.kind) &&
     (filter.muscle === 'ALL' || exercise.muscleGroup === filter.muscle) &&
     (filter.equipment === 'ALL' || exercise.equipment?.includes(filter.equipment)) &&
-    (!filter.favoritesOnly || favorites.includes(exercise.id)) && exercise.name.toLocaleLowerCase(locale).includes(query));
+    (!filter.favoritesOnly || favorites.includes(exercise.id)) &&
+    (!query || normalize(exercise.name).includes(query) || normalize(expandedExercise(exercise.id)?.name.en ?? '').includes(query)));
 }

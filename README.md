@@ -18,12 +18,13 @@ All data is stored on the device. RepDay has no backend, remote database, accoun
 
 ## Features
 
-- Searchable library of 18 bundled exercises plus profile-specific custom exercises
+- Searchable library of 96 bundled exercises plus profile-specific custom exercises
 - Combined muscle group, equipment, strength/cardio and favorite filters in the library and exercise picker
 - Profile-specific favorites and optional muscle/equipment tags for custom exercises
 - Edit custom exercise names, technique notes and tags from their detail pages while retaining performance history
 - Offline exercise detail pages with technique steps, equipment, cues, latest performance and highest recorded weight
-- Offline illustrated positions for 12 strength exercises and the rowing ergometer, with manual/optional step playback and ten explicitly online video references
+- Offline two-angle 3D animations for all 96 built-in exercises
+- An external technique video for every built-in exercise
 - Per-exercise progress charts for weight, volume, repetitions, cardio duration and distance, with 30/90-day and all-time views
 - Offline cardio pace/speed previews, saved summaries and progress charts, including 500 m rowing and 100 m swimming pace
 - Reusable, editable programs with ordered strength and cardio exercises and per-set targets
@@ -52,7 +53,7 @@ All data is stored on the device. RepDay has no backend, remote database, accoun
 - U.S. Navy circumference estimate for male and female profiles
 - Weight, waist, body-fat, and optional hip trends
 - Native calendar pickers for measurement dates
-- Optional local 22:00 workout reminders, skipped when the selected profile already has a workout for that day
+- Optional local 22:00 workout reminders, skipped on the selected profile's vacation days and days with a workout
 - Transactional, versioned JSON backup and restore
 - Workout-only, body-only, and full-history resets that keep the profile
 - Profile deletion with foreign-key cascading
@@ -127,7 +128,7 @@ Main entities:
 - `training_sessions`: one detailed log per workout entry, with snapshots of exercises and actual sets/cardio
 - `workout_drafts`: unfinished input and rest state, unique per profile/date, separate from completed history
 
-Database version 3 adds training tables without changing existing history; version 4 adds profile/date-scoped workout drafts; version 5 adds optional custom exercise tags and profile-specific favorites; version 6 adds recurring weekly plans. Detailed logs cascade when a calendar entry is deleted. Workout resets clear logs and drafts but keep exercise definitions, favorites, programs and weekly plans; deleting the profile removes all of them. Program edits do not rewrite historical logs. Exercise IDs and kinds are validated against the profile library on write and import. New exercise guides are bundled text, with optional source links that open externally.
+Database version 3 adds training tables without changing existing history; version 4 adds profile/date-scoped workout drafts; version 5 adds optional custom exercise tags and profile-specific favorites; version 6 adds recurring weekly plans. Detailed logs cascade when a calendar entry is deleted. Workout resets clear logs and drafts but keep exercise definitions, favorites, programs and weekly plans; deleting the profile removes all of them. Program edits do not rewrite historical logs. Exercise IDs and kinds are validated against the profile library on write and import. Exercise guides bundle text and illustrations, and technique videos open on their providers’ sites.
 
 Workout drafts save automatically and can be resumed from Training. Finalizing a workout removes its draft atomically; discarding a draft preserves previously saved history. Drafts and rest timers are local working data excluded from exported backups. The rest timer supports presets, pause/resume, extensions and optional automatic start after a strength set. It stores a deadline to remain accurate across backgrounding; it does not send a background alarm.
 
@@ -143,7 +144,7 @@ Export builds a JSON document with `version: 7`, an export timestamp, every prof
 
 Import uses the native document picker, parses and validates the backup version and records, verifies profile relationships and goal-history invariants, asks for destructive confirmation, then replaces profile data inside one SQLite transaction. A parse, validation, constraint, or insertion failure rolls back the restore instead of leaving partial data. Device-level language and reminder preferences are deliberately preserved.
 
-Use **Manage vacation days** in Calendar or Progress to add, edit, or delete inclusive date ranges. Days spanning New Year draw from each calendar year's 30-day allowance. Vacation dates are marked in Calendar and excluded from workout day counts, progress goals, pace, and consistency charts. Saved workouts remain available in workout history. Database and backup version 7 add vacation dates. Backups from versions 1–6 restore with an empty vacation list.
+Use **Manage vacation days** in Calendar or Progress to add, edit, or delete inclusive date ranges. Tap a day to select it in the date field, then save the vacation. Days spanning New Year draw from each calendar year's 30-day allowance. Vacation dates are marked in Calendar and excluded from workout day counts, progress goals, pace, and consistency charts. RepDay pauses workout reminders, workout entry, and measurement entry on those dates. Saved workouts remain available in workout history. Database and backup version 7 add vacation dates. Backups from versions 1–6 restore with an empty vacation list.
 
 ## Quality commands
 

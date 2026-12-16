@@ -10,7 +10,7 @@ The library and add-exercise picker share search, type, muscle-group, equipment 
 
 Favorites are toggled on the detail page and stored independently for each profile. They survive workout-history resets, are included in backups, and are removed with their profile. The library marks favorites with a star.
 
-The detail page now includes original offline drawings for all 12 strength exercises and the rowing ergometer, with variation labels, direction arrows and English/Turkish position cues. Choose a position or use previous/next; optional Play steps advances once through the sequence and stops. Playback pauses on leaving, backgrounding or enabling reduced motion. Reduced motion keeps manual controls available. Ten exercises also offer clearly labeled online video pages from Mayo Clinic, NASM or Concept2, opened only after a tap; no remote media is embedded or fetched on guide load. Other cardio exercises and custom movements keep their text guides. See [EXERCISE_VISUALS.md](EXERCISE_VISUALS.md) for content, references and review scope.
+The exercise library includes 96 filterable built-in movements with offline 3D playback, two viewing angles, and English and Turkish cues. Use the phase buttons to inspect specific positions. All built-ins offer an optional technique video that opens the listed provider over the internet. Animation pauses when leaving the guide, putting the app in the background, or enabling reduced motion. Custom movements display their technique notes. See [exercise visual guides](EXERCISE_VISUALS.md).
 
 ## Exercise progress
 
@@ -183,5 +183,5 @@ The rest timer offers 30/60/90/120/180-second presets, pause/resume, reset and a
 
 - Add optional date-specific plan changes.
 - Explore optional session-level cardio effort and dated exercise notes.
-- Have the bundled illustrations professionally reviewed, extend the remaining cardio visual guides and consider licensed offline demonstration clips.
+- Have the bundled demonstrations professionally reviewed and consider licensed offline demonstration clips.
 - Complete the remaining language catalogs and update the public privacy page/store copy before release.

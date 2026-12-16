@@ -11,8 +11,8 @@ import { TrainingProgram, TrainingSession } from './model';
 import { WorkoutDraft } from './workoutDraft';
 import { planForDate, plannedWorkoutLaunch, WeeklyPlanDay } from './weeklyPlan';
 
-export function WeeklyPlanCard({ plan, programs, sessions, drafts, today }: {
-  plan: WeeklyPlanDay[]; programs: TrainingProgram[]; sessions: TrainingSession[]; drafts: WorkoutDraft[]; today: string;
+export function WeeklyPlanCard({ plan, programs, sessions, drafts, today, onVacation }: {
+  plan: WeeklyPlanDay[]; programs: TrainingProgram[]; sessions: TrainingSession[]; drafts: WorkoutDraft[]; today: string; onVacation: boolean;
 }) {
   const { t, locale } = useI18n();
   const { colors } = useAppTheme();
@@ -30,10 +30,10 @@ export function WeeklyPlanCard({ plan, programs, sessions, drafts, today }: {
   return <Surface style={styles.card}>
     <View style={styles.row}><Ionicons name="calendar-outline" size={24} color={colors.primary} /><AppText variant="title" style={styles.flex}>{t('todayPlan')}</AppText></View>
     <AppText muted variant="caption">{formatDisplayDate(today, { weekday: 'long', day: 'numeric', month: 'long' }, locale)}</AppText>
-    <AppText variant="title">{program?.name ?? t(day?.programId === null ? 'plannedRest' : 'noPlanToday')}</AppText>
-    {program && <AppText muted variant="caption">{t('plannedExerciseCount', { count: program.items.length })}</AppText>}
-    <AppText muted variant="caption">{t(hasDraft ? 'planDraftHint' : hasSession ? 'planSavedHint' : 'weeklyPlanShortHelp')}</AppText>
-    {launch && <AppButton label={t(launch.label)} icon={hasSession && !hasDraft ? 'document-text-outline' : 'play-outline'} onPress={open} />}
+    <AppText variant="title">{onVacation ? t('vacationDay') : program?.name ?? t(day?.programId === null ? 'plannedRest' : 'noPlanToday')}</AppText>
+    {!onVacation && program && <AppText muted variant="caption">{t('plannedExerciseCount', { count: program.items.length })}</AppText>}
+    {!onVacation && <AppText muted variant="caption">{t(hasDraft ? 'planDraftHint' : hasSession ? 'planSavedHint' : 'weeklyPlanShortHelp')}</AppText>}
+    {!onVacation && launch && <AppButton label={t(launch.label)} icon={hasSession && !hasDraft ? 'document-text-outline' : 'play-outline'} onPress={open} />}
     <AppButton label={t('editWeeklyPlan')} icon="calendar-outline" variant="secondary" onPress={() => router.push('/training-plan')} />
   </Surface>;
 }

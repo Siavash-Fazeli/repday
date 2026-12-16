@@ -10,7 +10,7 @@ import { createTrainingRepository } from '@/database/trainingRepository';
 import { useI18n } from '@/i18n/I18nContext';
 import { useAppTheme } from '@/theme/theme';
 import { Exercise, ExerciseKind } from './model';
-import { emptyExerciseFilter, ExerciseMetadata, filterExercises } from './exerciseCatalog';
+import { emptyExerciseFilter, EXERCISE_PAGE_SIZE, ExerciseMetadata, filterExercises } from './exerciseCatalog';
 import { ExerciseFilters, ExerciseMetadataFields } from './ExerciseFilters';
 
 export function ExercisePicker({ exercises, profileId, excluded, onSelect, onClose, createOnly = false, editingExercise }: {
@@ -28,6 +28,7 @@ export function ExercisePicker({ exercises, profileId, excluded, onSelect, onClo
   const [error, setError] = useState('');
   const [instructions, setInstructions] = useState(editingExercise?.instructions ?? '');
   const [filter, setFilter] = useState(emptyExerciseFilter);
+  const [limit, setLimit] = useState(EXERCISE_PAGE_SIZE);
   const [metadata, setMetadata] = useState<ExerciseMetadata>({ muscleGroup: editingExercise?.muscleGroup, equipment: editingExercise?.equipment ?? [] });
   const [favorites, setFavorites] = useState<string[]>([]);
   const [favoriteError, setFavoriteError] = useState(false);
@@ -38,7 +39,7 @@ export function ExercisePicker({ exercises, profileId, excluded, onSelect, onClo
       .catch(() => { if (active) setFavoriteError(true); });
     return () => { active = false; };
   }, [createOnly, db, editingExercise, profileId]);
-  const filtered = filterExercises(exercises, filter, favorites, locale, excluded);
+  const filtered = filterExercises(exercises, filter, favorites, locale, excluded).sort((a, b) => a.name.localeCompare(b.name, locale));
   const create = async () => {
     if (savingRef.current) return;
     if (!query.trim() || query.trim().length > 80 || instructions.length > 2000) { setError(t('invalidExerciseName')); return; }
@@ -57,12 +58,17 @@ export function ExercisePicker({ exercises, profileId, excluded, onSelect, onClo
       <View style={styles.header}><AppText variant="title" style={{ flex: 1 }}>{t(editingExercise ? 'editExercise' : creating ? 'customExercise' : 'addExercise')}</AppText><AppButton label={t(editingExercise ? 'cancel' : 'close')} variant="ghost" disabled={saving} onPress={onClose} /></View>
       <Screen contentContainerStyle={styles.content}>
         <View pointerEvents={saving ? 'none' : 'auto'} style={styles.content}>
-        {creating ? <FormField label={t('exerciseName')} value={query} onChangeText={setQuery} maxLength={80} editable={!saving} /> : <ExerciseFilters value={filter} onChange={setFilter} />}
+        {creating ? <FormField label={t('exerciseName')} value={query} onChangeText={setQuery} maxLength={80} editable={!saving} /> : <ExerciseFilters value={filter} onChange={(value) => {
+          setFilter(value);
+          setLimit(EXERCISE_PAGE_SIZE);
+        }} />}
         {!creating && favoriteError && <AppText muted>{t('favoritesLoadFailed')}</AppText>}
-        {!creating && filtered.map((exercise) => <Pressable key={exercise.id} accessibilityRole="button" onPress={() => onSelect(exercise)} style={[styles.row, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        {!creating && filtered.slice(0, limit).map((exercise) => <Pressable key={exercise.id} accessibilityRole="button" onPress={() => onSelect(exercise)} style={[styles.row, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           <AppText variant="label">{exercise.name}</AppText><AppText muted variant="caption">{t(exercise.kind === 'STRENGTH' ? 'strength' : 'cardio')}</AppText>
         </Pressable>)}
         {!creating && !filtered.length && <AppText muted>{t('noResults')}</AppText>}
+        {!creating && filtered.length > limit && <AppButton label={t('exerciseShowMore')} variant="secondary"
+          onPress={() => setLimit((value) => value + EXERCISE_PAGE_SIZE)} />}
         {creating && <>
           {editingExercise ? <><AppText variant="label">{t(kind === 'STRENGTH' ? 'strength' : 'cardio')}</AppText><AppText muted>{t('editExerciseHelp')}</AppText></> : <View style={styles.header}>{(['STRENGTH', 'CARDIO'] as const).map((value) => <AppButton key={value} label={t(value === 'STRENGTH' ? 'strength' : 'cardio')} variant={kind === value ? 'primary' : 'secondary'} onPress={() => setKind(value)} />)}</View>}
           <FormField label={t('customInstructions')} value={instructions} onChangeText={setInstructions} multiline maxLength={2000} editable={!saving} />

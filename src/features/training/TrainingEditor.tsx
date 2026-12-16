@@ -26,6 +26,9 @@ import { copyPreviousValues, PreviousCopy, recentPerformances, undoPreviousCopy 
 import { defaultRestSettings, startRest } from './restTimer';
 import { RestTimerCard } from './RestTimerCard';
 import { useWorkoutAutosave } from './useWorkoutAutosave';
+import { TrainingSummary } from './TrainingSummary';
+import { createVacationRepository } from '@/database/vacationRepository';
+import { VacationEntryError } from '@/features/vacations/vacations';
 import { DiscardDraftDialog } from './DiscardDraftDialog';
 import { RpeField } from './RpeField';
 import { validRpe } from './effort';
@@ -48,6 +51,7 @@ export function TrainingEditor({ profileId, mode, id, programId, sourceWorkoutId
   const db = useSQLiteContext();
   const repository = useMemo(() => createTrainingRepository(db), [db]);
   const drafts = useMemo(() => createWorkoutDraftRepository(db), [db]);
+  const vacations = useMemo(() => createVacationRepository(db), [db]);
   const [openedDate] = useState(todayKey);
   const date = requestedDate ?? openedDate;
   const { reloadProfiles } = useProfiles();
@@ -68,6 +72,7 @@ export function TrainingEditor({ profileId, mode, id, programId, sourceWorkoutId
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [loadError, setLoadError] = useState(false);
+  const [vacation, setVacation] = useState(false);
   const [error, setError] = useState('');
   const [initial, setInitial] = useState('');
   const [rest, setRest] = useState(defaultRestSettings);
@@ -80,8 +85,8 @@ export function TrainingEditor({ profileId, mode, id, programId, sourceWorkoutId
   const content = { name, notes, items, rest };
   const dirty = !loading && !loadError && initial !== JSON.stringify(content);
   const newTemplateWorkout = !loading && !loadError && !isProgram && (Boolean(programId) || repeatStart?.kind === 'new') && items.length > 0 && !sessions.some((session) => session.date === date);
-  const keepDraft = dirty || newTemplateWorkout;
-  const autosave = useWorkoutAutosave(drafts, profileId, date, !isProgram && !loading && !loadError, keepDraft ? content : null);
+  const keepDraft = !vacation && (dirty || newTemplateWorkout);
+  const autosave = useWorkoutAutosave(drafts, profileId, date, !isProgram && !loading && !loadError && !vacation, keepDraft ? content : null);
   const goBack = () => { if (router.canGoBack()) router.back(); else router.replace('/(tabs)/training'); };
 
   useEffect(() => {
@@ -89,6 +94,11 @@ export function TrainingEditor({ profileId, mode, id, programId, sourceWorkoutId
     void (async () => {
       try {
         if (!isProgram && (!isDateKey(date) || date > todayKey())) throw new Error('Invalid date');
+        if (!isProgram && await vacations.containsDate(profileId, date)) {
+          const history = await repository.sessions(profileId);
+          if (active) { setSessions(history); setVacation(true); }
+          return;
+        }
         const [custom, history, programs, draft] = await Promise.all([repository.exercises(profileId), repository.sessions(profileId), repository.programs(profileId), isProgram ? null : drafts.get(profileId, date)]);
         if (!active) return;
         const existing = isProgram ? programs.find((p) => p.id === id) : history.find((s) => s.date === date);
@@ -114,17 +124,17 @@ export function TrainingEditor({ profileId, mode, id, programId, sourceWorkoutId
       finally { if (active) setLoading(false); }
     })();
     return () => { active = false; };
-  }, [date, drafts, id, isProgram, language, profileId, programId, sourceWorkoutId, repository, t]);
+  }, [date, drafts, id, isProgram, language, profileId, programId, sourceWorkoutId, repository, t, vacations]);
 
   useFocusEffect(useCallback(() => {
-    if (loading) return;
+    if (loading || vacation) return;
     let active = true;
     // Refresh references after a guide/history visit without replacing in-progress inputs.
-    void Promise.all([repository.exercises(profileId), repository.sessions(profileId)]).then(([custom, history]) => {
-      if (active) { setExercises([...builtinExercises(language), ...custom]); setSessions(history); }
+    void Promise.all([repository.exercises(profileId), repository.sessions(profileId), isProgram ? false : vacations.containsDate(profileId, date)]).then(([custom, history, blocked]) => {
+      if (active) { setExercises([...builtinExercises(language), ...custom]); setSessions(history); setVacation(blocked); }
     }).catch(() => { if (active) setError(t('tryAgain')); });
     return () => { active = false; };
-  }, [language, loading, profileId, repository, t]));
+  }, [date, isProgram, language, loading, profileId, repository, t, vacation, vacations]));
 
   usePreventRemove(keepDraft || saving, ({ data }) => {
     if (leaving.current) { navigation.dispatch(data.action); return; }
@@ -132,7 +142,12 @@ export function TrainingEditor({ profileId, mode, id, programId, sourceWorkoutId
     if (!isProgram) {
       savingRef.current = true; setSaving(true);
       void autosave.flush().then(() => { leaving.current = true; navigation.dispatch(data.action); })
-        .catch(() => setError(t('draftSaveFailed')))
+        .catch((cause) => {
+          if (cause instanceof VacationEntryError) {
+            leaving.current = true;
+            navigation.dispatch(data.action);
+          } else setError(t('draftSaveFailed'));
+        })
         .finally(() => { savingRef.current = false; setSaving(false); });
       return;
     }
@@ -169,7 +184,10 @@ export function TrainingEditor({ profileId, mode, id, programId, sourceWorkoutId
       goBack();
       void reloadProfiles().catch(() => undefined);
       if (!isProgram) void refresh().catch(() => undefined);
-    } catch { setError(t('tryAgain')); }
+    } catch (cause) {
+      if (cause instanceof VacationEntryError) setVacation(true);
+      else setError(t('tryAgain'));
+    }
     finally { setSaving(false); savingRef.current = false; }
   };
   const remove = () => Alert.alert(t('deleteWorkoutDetails'), t('irreversible'), [
@@ -192,6 +210,20 @@ export function TrainingEditor({ profileId, mode, id, programId, sourceWorkoutId
     finally { savingRef.current = false; setSaving(false); }
   };
   if (loading) return <Screen><ActivityIndicator color={colors.primary} /></Screen>;
+  const savedWorkout = vacation ? sessions.find((session) => session.date === date) : undefined;
+  if (vacation) return <Screen contentContainerStyle={styles.content}>
+    <AppText variant="title">{formatDisplayDate(date, undefined, locale)}</AppText>
+    <AppText accessibilityRole="alert">{t('vacationEntryBlocked')}</AppText>
+    {savedWorkout && <Surface style={styles.card}>
+      <AppText variant="title">{savedWorkout.name}</AppText>
+      {savedWorkout.notes ? <AppText muted>{savedWorkout.notes}</AppText> : null}
+      {savedWorkout.items.map((item) => <View key={item.exerciseId}>
+        <AppText variant="label">{item.name}</AppText>
+        <TrainingSummary item={item} />
+      </View>)}
+    </Surface>}
+    <AppButton label={t('back')} onPress={goBack} />
+  </Screen>;
   if (loadError) return <Screen><AppText>{t(sourceWorkoutId ? 'repeatWorkoutUnavailable' : 'tryAgain')}</AppText><AppButton label={t('back')} onPress={goBack} /></Screen>;
   return <Screen contentContainerStyle={styles.content}>
     <View pointerEvents={saving ? 'none' : 'auto'} style={styles.content}>

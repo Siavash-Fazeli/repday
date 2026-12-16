@@ -3,6 +3,7 @@ import { ANNUAL_VACATION_DAYS, Vacation, VacationDates, VacationValidationError,
 import { createId } from '@/utils/id';
 
 const columns = 'id, profile_id AS profileId, start_date AS startDate, end_date AS endDate';
+export const VACATION_ON_DATE = 'SELECT 1 FROM profile_vacations WHERE profile_id = ? AND ? BETWEEN start_date AND end_date';
 
 export function createVacationRepository(db: SQLiteDatabase) {
   const list = (profileId: string) => db.getAllAsync<Vacation>(
@@ -11,6 +12,13 @@ export function createVacationRepository(db: SQLiteDatabase) {
 
   return {
     list,
+    listRange: (profileId: string, start: string, end: string) => db.getAllAsync<Vacation>(
+      `SELECT ${columns} FROM profile_vacations WHERE profile_id = ? AND start_date <= ? AND end_date >= ? ORDER BY start_date`,
+      profileId, end, start,
+    ),
+    async containsDate(profileId: string, date: string): Promise<boolean> {
+      return Boolean(await db.getFirstAsync(VACATION_ON_DATE, profileId, date));
+    },
     listAll: () => db.getAllAsync<Vacation>(`SELECT ${columns} FROM profile_vacations ORDER BY profile_id, start_date`),
     async save(profileId: string, dates: VacationDates, id?: string): Promise<Vacation> {
       const vacation = { ...dates, profileId, id: id ?? createId('vacation') };

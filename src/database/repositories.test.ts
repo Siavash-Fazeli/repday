@@ -15,7 +15,7 @@ const profileRow = {
 };
 
 function createFakeDatabase() {
-  const runAsync = vi.fn(async (..._args: unknown[]) => undefined);
+  const runAsync = vi.fn(async (..._args: unknown[]) => ({ changes: 1 }));
   const getFirstAsync = vi.fn();
   const getAllAsync = vi.fn();
   const withTransactionAsync = vi.fn(async (callback: () => Promise<void>) => callback());

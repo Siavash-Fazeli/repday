@@ -2,6 +2,7 @@ import { WorkoutType } from '@/types/domain';
 import { isDateKey, todayKey } from '@/utils/date';
 import { builtinMetadata, ExerciseMetadata, validMetadata } from './exerciseCatalog';
 import { validRpe } from './effort';
+import { expandedExercises } from './expandedExercises';
 
 export type ExerciseKind = 'STRENGTH' | 'CARDIO';
 export interface Exercise extends ExerciseMetadata {
@@ -48,6 +49,9 @@ const builtins: [string, string, string, ExerciseKind][] = [
   ['lunge', 'Lunge', 'Lunge', 'STRENGTH'],
   ['pullup', 'Pull-up', 'Barfiks', 'STRENGTH'],
   ['pushup', 'Push-up', 'Şınav', 'STRENGTH'],
+  ['bridge', 'Glute bridge', 'Kalça köprüsü', 'STRENGTH'],
+  ['lateralraise', 'Dumbbell lateral raise', 'Dambılla yana açış', 'STRENGTH'],
+  ['calfraise', 'Standing calf raise', 'Ayakta topuk kaldırma', 'STRENGTH'],
   ['run', 'Running', 'Koşu', 'CARDIO'],
   ['walk', 'Walking', 'Yürüyüş', 'CARDIO'],
   ['bike', 'Cycling', 'Bisiklet', 'CARDIO'],
@@ -57,7 +61,13 @@ const builtins: [string, string, string, ExerciseKind][] = [
 ];
 
 export function builtinExercises(language = 'en'): Exercise[] {
-  return builtins.map(([id, en, tr, kind]) => ({ id: `builtin:${id}`, profileId: null, name: language === 'tr' ? tr : en, kind, ...builtinMetadata(id) }));
+  const existing = builtins.map(([id, en, tr, kind]): Exercise => ({
+    id: `builtin:${id}`, profileId: null, name: language === 'tr' ? tr : en, kind, ...builtinMetadata(id),
+  }));
+  const added = expandedExercises.map(({ id, name, kind, muscleGroup, equipment }): Exercise => ({
+    id, profileId: null, name: language === 'tr' ? name.tr : name.en, kind, muscleGroup, equipment: [...equipment],
+  }));
+  return [...existing, ...added];
 }
 
 export function newTrainingItem(exercise: Exercise): TrainingItem {

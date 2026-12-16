@@ -17,6 +17,7 @@ interface Props {
   sessions: TrainingSession[];
   exercises: Exercise[];
   today: string;
+  onVacation: boolean;
   filter: HistoryFilter;
   onFilterChange: (filter: HistoryFilter) => void;
   visibleCount: number;
@@ -24,7 +25,7 @@ interface Props {
   onCreateProgram: (session: TrainingSession) => void;
 }
 
-export function TrainingHistory({ sessions, exercises, today, filter, onFilterChange, visibleCount, onShowMore, onCreateProgram }: Props) {
+export function TrainingHistory({ sessions, exercises, today, onVacation, filter, onFilterChange, visibleCount, onShowMore, onCreateProgram }: Props) {
   const { locale, t } = useI18n();
   const { colors } = useAppTheme();
   const data = useMemo(() => trainingHistory(sessions, exercises, filter, today, locale), [sessions, exercises, filter, today, locale]);
@@ -83,7 +84,7 @@ export function TrainingHistory({ sessions, exercises, today, filter, onFilterCh
           </>}
           {session.notes ? <AppText muted variant="caption" numberOfLines={2}>{session.notes}</AppText> : null}
         </Pressable>
-        {session.date < today && <AppButton label={t('repeatWorkoutToday')} icon="play-outline" onPress={() => router.push({ pathname: '/training-workout', params: { date: todayKey(), sourceWorkoutId: session.workoutId } })} />}
+        {!onVacation && session.date < today && <AppButton label={t('repeatWorkoutToday')} icon="play-outline" onPress={() => router.push({ pathname: '/training-workout', params: { date: todayKey(), sourceWorkoutId: session.workoutId } })} />}
         <AppButton label={t('programFromWorkout')} icon="copy-outline" variant="secondary" onPress={() => onCreateProgram(session)} />
       </Surface>;
     })}

@@ -10,8 +10,11 @@ import { createTrainingRepository } from '@/database/trainingRepository';
 import { useProfiles } from '@/features/profiles/ProfileContext';
 import { bestSet, builtinExercises, Exercise, exerciseHistory, TrainingSession } from '@/features/training/model';
 import { exerciseGuide } from '@/features/training/guides';
-import { exerciseVisual } from '@/features/training/exerciseVisuals';
 import { ExerciseVisualGuide } from '@/features/training/ExerciseVisualGuide';
+import { ExerciseImageGuide } from '@/features/training/ExerciseImageGuide';
+import { exerciseMotion } from '@/features/training/motion/catalog';
+import { exerciseIllustration } from '@/features/training/exerciseIllustrations';
+import { expandedExercise } from '@/features/training/expandedExercises';
 import { equipmentLabels, muscleLabels } from '@/features/training/exerciseCatalog';
 import { ExerciseProgressChart } from '@/features/training/ExerciseProgressChart';
 import { ExercisePicker } from '@/features/training/ExercisePicker';
@@ -56,7 +59,9 @@ function ExerciseDetail({ id, profileId }: { id: string; profileId: string }) {
   if (loading) return <Screen><ActivityIndicator color={colors.primary} /></Screen>;
   if (!exercise || failed) return <Screen><AppText>{t('tryAgain')}</AppText></Screen>;
   const guide = exerciseGuide(exercise.id, language);
-  const visual = exerciseVisual(exercise.id);
+  const expanded = expandedExercise(exercise.id);
+  const motion = exerciseMotion(exercise.id);
+  const illustrations = exerciseIllustration(exercise.id);
   const history = exerciseHistory(sessions, exercise.id);
   const best = bestSet(sessions, exercise.id);
   return <Screen contentContainerStyle={styles.content}>
@@ -67,8 +72,10 @@ function ExerciseDetail({ id, profileId }: { id: string; profileId: string }) {
     <AppButton label={t(favorite ? 'removeFavorite' : 'addFavorite')} icon={favorite ? 'star' : 'star-outline'} variant="secondary" loading={savingFavorite} onPress={() => void toggleFavorite()} />
     {favoriteError && <AppText>{t('tryAgain')}</AppText>}
     {exercise.profileId === profileId && <AppButton label={t('editExercise')} icon="create-outline" variant="ghost" onPress={() => setEditing(true)} />}
-    {visual && <ExerciseVisualGuide key={exercise.id} id={exercise.id} name={exercise.name} visual={visual} />}
-    <Surface style={styles.card}>
+    {motion && <ExerciseVisualGuide id={exercise.id} name={exercise.name}
+      motion={motion} cue={expanded?.cue ?? guide?.tip} equipment={expanded?.equipment} />}
+    {expanded && illustrations && <ExerciseImageGuide name={exercise.name} illustration={illustrations} />}
+    {!expanded && <Surface style={styles.card}>
       <AppText variant="title">{t('howTo')}</AppText>
       {guide ? <>
         <AppText muted>{t('equipment')}: {guide.equipment}</AppText>
@@ -80,7 +87,7 @@ function ExerciseDetail({ id, profileId }: { id: string; profileId: string }) {
         <AppText muted>{exercise.instructions || t('noInstructions')}</AppText>
       </>}
       <AppText variant="caption" muted>{t('techniqueHelp')}</AppText>
-    </Surface>
+    </Surface>}
     {history[0] ? <Surface style={[styles.card, { backgroundColor: colors.primarySoft }]}><AppText variant="label">{t('lastPerformance')}</AppText><AppText muted>{formatDisplayDate(history[0].date, undefined, locale)}</AppText><TrainingSummary item={history[0].item} /></Surface> : <AppText muted>{t('noExerciseHistory')}</AppText>}
     {best && <Surface style={styles.card}><AppText variant="label">{t('bestWeight')}</AppText><AppText variant="heading">{best.weightKg.toLocaleString(locale)} kg × {best.reps}</AppText></Surface>}
     <ExerciseProgressChart exercise={exercise} sessions={sessions} />

@@ -18,11 +18,15 @@ export function buildReminderCandidates(
   now: Date,
   workoutDates: ReadonlySet<string>,
   windowDays = REMINDER_WINDOW_DAYS,
+  vacationDates: ReadonlySet<string> = new Set(),
 ): ReminderCandidate[] {
   const today = toDateKey(now);
   const candidates: ReminderCandidate[] = [];
-  for (let offset = 0; offset < windowDays; offset += 1) {
+  let remainingDays = windowDays;
+  for (let offset = 0; remainingDays > 0; offset += 1) {
     const dateKey = addDays(today, offset);
+    if (vacationDates.has(dateKey)) continue;
+    remainingDays -= 1;
     if (workoutDates.has(dateKey)) continue;
     const [year = 0, month = 1, day = 1] = dateKey.split('-').map(Number);
     const triggerDate = new Date(year, month - 1, day, REMINDER_HOUR, 0, 0, 0);

@@ -15,7 +15,7 @@ const profileRow = {
 };
 
 function createFakeDatabase() {
-  const runAsync = vi.fn(async (..._args: unknown[]) => undefined);
+  const runAsync = vi.fn(async (..._args: unknown[]) => ({ changes: 1 }));
   const getFirstAsync = vi.fn();
   const getAllAsync = vi.fn();
   const withTransactionAsync = vi.fn(async (callback: () => Promise<void>) => callback());
@@ -121,11 +121,12 @@ describe('repositories tracking history', () => {
     expect(fake.withTransactionAsync).toHaveBeenCalledOnce();
     expect(fake.runAsync.mock.calls.map((call) => String(call[0]))).toEqual([
       expect.stringContaining('DELETE FROM workout_entries'),
+      expect.stringContaining('DELETE FROM workout_drafts'),
       expect.stringContaining('UPDATE profiles SET tracking_start_date'),
       expect.stringContaining('DELETE FROM weekly_goal_history'),
       expect.stringContaining('INSERT INTO weekly_goal_history'),
     ]);
-    expect(fake.runAsync.mock.calls[1]?.[1]).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(fake.runAsync.mock.calls[2]?.[1]).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 
   it('also restarts workout tracking when all profile history is reset', async () => {
@@ -136,6 +137,7 @@ describe('repositories tracking history', () => {
 
     expect(fake.runAsync.mock.calls.map((call) => String(call[0]))).toEqual([
       expect.stringContaining('DELETE FROM workout_entries'),
+      expect.stringContaining('DELETE FROM workout_drafts'),
       expect.stringContaining('DELETE FROM body_measurements'),
       expect.stringContaining('UPDATE profiles SET tracking_start_date'),
       expect.stringContaining('DELETE FROM weekly_goal_history'),

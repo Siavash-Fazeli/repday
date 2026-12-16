@@ -1,6 +1,7 @@
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
+import { AppButton } from '@/components/AppButton';
 import { WorkoutIcon } from '@/features/workouts/WorkoutIcon';
 import { WorkoutType } from '@/types/domain';
 import { formatDisplayDate } from '@/utils/date';
@@ -12,9 +13,11 @@ interface WorkoutPickerProps {
   selected?: WorkoutType;
   onClose: () => void;
   onSelect: (type: WorkoutType | null) => void;
+  hasDetails?: boolean;
+  onDetails: () => void;
 }
 
-export function WorkoutPicker({ date, selected, onClose, onSelect }: WorkoutPickerProps) {
+export function WorkoutPicker({ date, selected, onClose, onSelect, hasDetails, onDetails }: WorkoutPickerProps) {
   const { colors, radius } = useAppTheme();
   const { locale, t } = useI18n();
   const options: { type: WorkoutType; label: string }[] = [
@@ -30,7 +33,9 @@ export function WorkoutPicker({ date, selected, onClose, onSelect }: WorkoutPick
           <AppText variant="title">{t('whatDidYouDo')}</AppText>
           {date ? <AppText muted>{formatDisplayDate(date, { weekday: 'long', day: 'numeric', month: 'long' }, locale)}</AppText> : null}
           <View style={styles.options}>
-            {options.map((option) => {
+            <AppButton label={t('workoutDetails')} icon="barbell-outline" onPress={onDetails} />
+            {hasDetails && <AppText muted>{t('detailedWorkoutHint')}</AppText>}
+            {!hasDetails && options.map((option) => {
               const active = option.type === selected;
               return (
                 <Pressable

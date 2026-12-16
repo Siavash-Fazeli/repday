@@ -1,4 +1,5 @@
-import { useColorScheme } from 'react-native';
+import { useSyncExternalStore } from 'react';
+import { Appearance } from 'react-native';
 
 const shared = {
   success: '#2E8B57',
@@ -39,8 +40,16 @@ export const darkColors = {
 export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
 export const radius = { sm: 8, md: 12, lg: 18, pill: 999 } as const;
 
+const subscribeToAppearance = (onChange: () => void) => {
+  const subscription = Appearance.addChangeListener(onChange);
+  return () => subscription.remove();
+};
+const appearanceSnapshot = () => Appearance.getColorScheme() ?? 'light';
+const serverAppearanceSnapshot = () => 'light' as const;
+
 export function useAppTheme() {
-  const scheme = useColorScheme();
+  // Keep mounted screens consistent when the system appearance changes.
+  const scheme = useSyncExternalStore(subscribeToAppearance, appearanceSnapshot, serverAppearanceSnapshot);
   return {
     dark: scheme === 'dark',
     colors: scheme === 'dark' ? darkColors : lightColors,

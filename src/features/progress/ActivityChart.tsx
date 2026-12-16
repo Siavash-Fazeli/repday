@@ -15,6 +15,7 @@ interface ActivityChartProps {
   periodEnd: string;
   trackingStart: string;
   today: string;
+  vacationDates?: ReadonlySet<string>;
 }
 
 export function ActivityChart(props: ActivityChartProps) {
@@ -52,17 +53,18 @@ export function ActivityChart(props: ActivityChartProps) {
         {bars.map((bar, index) => {
           const height = bar.value === 0 ? 6 : 16 + (bar.value / max) * 58;
           const muted = bar.future || !bar.tracked;
+          const vacation = props.vacationDates?.has(bar.key) && props.period !== 'year';
           const showMonthLabel = !sparseLabels || index === 0 || index === bars.length - 1 || (index + 1) % 7 === 0;
           return (
-            <View key={bar.key} style={styles.column}>
+            <View key={bar.key} style={styles.column} accessible={vacation} accessibilityLabel={vacation ? `${bar.key}, ${t('vacationDay')}` : undefined}>
               <View
                 style={[
                   styles.bar,
                   {
                     height,
                     borderRadius: radius.pill,
-                    backgroundColor: muted ? colors.surfaceMuted : bar.value > 0 ? colors.primary : colors.border,
-                    opacity: bar.future ? 0.45 : 1,
+                    backgroundColor: vacation ? colors.warning : muted ? colors.surfaceMuted : bar.value > 0 ? colors.primary : colors.border,
+                    opacity: bar.future && !vacation ? 0.45 : 1,
                   },
                 ]}
               />

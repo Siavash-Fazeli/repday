@@ -2,6 +2,8 @@ import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 
 import { Repositories } from '@/database/repositories';
+import { createVacationRepository } from '@/database/vacationRepository';
+import { ANNUAL_VACATION_DAYS, vacationDateSet } from '@/features/vacations/vacations';
 import { addDays, toDateKey } from '@/utils/date';
 import { buildReminderCandidates, REMINDER_WINDOW_DAYS } from './reminderSchedule';
 
@@ -53,7 +55,8 @@ export function cancelDailyReminders(): Promise<void> {
 }
 
 interface SyncDailyRemindersInput {
-  repositories: Repositories;
+  workouts: Pick<Repositories['workouts'], 'listRange'>;
+  vacations: Pick<ReturnType<typeof createVacationRepository>, 'listRange'>;
   profileId: string | null;
   enabled: boolean;
   title: string;
@@ -63,7 +66,8 @@ interface SyncDailyRemindersInput {
 }
 
 async function syncDailyRemindersNow({
-  repositories,
+  workouts,
+  vacations,
   profileId,
   enabled,
   title,
@@ -77,9 +81,16 @@ async function syncDailyRemindersNow({
   if (!notificationsAllowed(permission)) return false;
 
   await ensureReminderChannel(channelName);
-  const lastDate = addDays(toDateKey(now), REMINDER_WINDOW_DAYS - 1);
-  const entries = await repositories.workouts.listRange(profileId, toDateKey(now), lastDate);
-  const candidates = buildReminderCandidates(now, new Set(entries.map((entry) => entry.date)));
+  const firstDate = toDateKey(now);
+  // The scheduling window can cross New Year and use two annual allowances.
+  const lastDate = addDays(firstDate, REMINDER_WINDOW_DAYS + 2 * ANNUAL_VACATION_DAYS - 1);
+  const [entries, ranges] = await Promise.all([
+    workouts.listRange(profileId, firstDate, lastDate),
+    vacations.listRange(profileId, firstDate, lastDate),
+  ]);
+  const candidates = buildReminderCandidates(
+    now, new Set(entries.map((entry) => entry.date)), REMINDER_WINDOW_DAYS, vacationDateSet(ranges, firstDate, lastDate),
+  );
 
   await Promise.all(candidates.map((candidate) => Notifications.scheduleNotificationAsync({
     content: {

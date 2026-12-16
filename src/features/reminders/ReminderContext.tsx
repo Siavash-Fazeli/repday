@@ -4,6 +4,7 @@ import { createContext, PropsWithChildren, useCallback, useContext, useEffect, u
 import { useSQLiteContext } from 'expo-sqlite';
 
 import { createRepositories } from '@/database/repositories';
+import { createVacationRepository } from '@/database/vacationRepository';
 import { useProfiles } from '@/features/profiles/ProfileContext';
 import {
   cancelDailyReminders,
@@ -38,6 +39,7 @@ const ReminderContext = createContext<ReminderContextValue | null>(null);
 export function ReminderProvider({ children }: PropsWithChildren) {
   const db = useSQLiteContext();
   const repositories = useMemo(() => createRepositories(db), [db]);
+  const vacations = useMemo(() => createVacationRepository(db), [db]);
   const { selectedProfile } = useProfiles();
   const { t } = useI18n();
   const profileId = selectedProfile?.id ?? null;
@@ -53,7 +55,8 @@ export function ReminderProvider({ children }: PropsWithChildren) {
       const permission = await Notifications.getPermissionsAsync();
       const allowed = notificationsAllowed(permission);
       await syncDailyReminders({
-        repositories,
+        workouts: repositories.workouts,
+        vacations,
         profileId,
         enabled: enabled && allowed,
         title: t('notificationTitle'),
@@ -63,7 +66,7 @@ export function ReminderProvider({ children }: PropsWithChildren) {
     } catch {
       // A reminder must never block the workout or settings flow.
     }
-  }, [enabled, profileId, ready, repositories, t]);
+  }, [enabled, profileId, ready, repositories, t, vacations]);
 
   const setEnabled = useCallback(async (next: boolean): Promise<boolean> => {
     if (!next) {
@@ -84,7 +87,8 @@ export function ReminderProvider({ children }: PropsWithChildren) {
     await repositories.settings.set(REMINDER_ENABLED_KEY, 'true');
     setEnabledState(true);
     await syncDailyReminders({
-      repositories,
+      workouts: repositories.workouts,
+      vacations,
       profileId,
       enabled: true,
       title: t('notificationTitle'),
@@ -92,7 +96,7 @@ export function ReminderProvider({ children }: PropsWithChildren) {
       channelName: t('reminders'),
     });
     return true;
-  }, [profileId, repositories, t]);
+  }, [profileId, repositories, t, vacations]);
 
   useEffect(() => {
     let cancelled = false;

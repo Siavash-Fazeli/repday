@@ -107,13 +107,15 @@ export function plannedGoal(
   start: string,
   end: string,
   minimum = 1,
+  vacationDates: ReadonlySet<string> = new Set(),
 ): number {
   if (end < start) return 0;
   const history = sortedGoalHistory(goalHistory);
   let weeklyGoalDays = 0;
   for (let date = start; date <= end; date = addDays(date, 1)) {
-    weeklyGoalDays += goalForDate(history, weeklyGoal, date);
+    if (!vacationDates.has(date)) weeklyGoalDays += goalForDate(history, weeklyGoal, date);
   }
+  if (weeklyGoalDays === 0) return 0;
   return Math.max(minimum, Math.round(weeklyGoalDays / 7));
 }
 
@@ -125,6 +127,7 @@ export function calculateProgressPeriodStats(
   anchorDate: string,
   trackingStartDate: string,
   today: string,
+  vacationDates: ReadonlySet<string> = new Set(),
 ): ProgressPeriodStats {
   const bounds = boundsForPeriod(period, anchorDate);
   const current = today >= bounds.start && today <= bounds.end;
@@ -152,12 +155,13 @@ export function calculateProgressPeriodStats(
     };
   }
 
-  const counts = countWorkoutDays(entries, activeStart, elapsedEnd);
-  const totalGoal = plannedGoal(weeklyGoal, goalHistory, activeStart, bounds.end);
-  const paceGoal = plannedGoal(weeklyGoal, goalHistory, activeStart, elapsedEnd, 0);
-  const elapsedDays = daysInclusive(activeStart, elapsedEnd);
+  const counts = countWorkoutDays(entries.filter((entry) => !vacationDates.has(entry.date)), activeStart, elapsedEnd);
+  const totalGoal = plannedGoal(weeklyGoal, goalHistory, activeStart, bounds.end, 1, vacationDates);
+  const paceGoal = plannedGoal(weeklyGoal, goalHistory, activeStart, elapsedEnd, 0, vacationDates);
+  const holidays = [...vacationDates];
+  const elapsedDays = daysInclusive(activeStart, elapsedEnd) - holidays.filter((date) => inRange(date, activeStart, elapsedEnd)).length;
   const remainingCalendarDays = current && today < bounds.end
-    ? daysInclusive(addDays(today, 1), bounds.end)
+    ? daysInclusive(addDays(today, 1), bounds.end) - holidays.filter((date) => date > today && date <= bounds.end).length
     : 0;
 
   return {

@@ -1,6 +1,6 @@
 import { SQLiteDatabase } from 'expo-sqlite';
 
-const DATABASE_VERSION = 2;
+const DATABASE_VERSION = 7;
 
 export async function migrateDatabase(db: SQLiteDatabase): Promise<void> {
   await db.execAsync('PRAGMA foreign_keys = ON;');
@@ -97,6 +97,95 @@ export async function migrateDatabase(db: SQLiteDatabase): Promise<void> {
         SELECT id, tracking_start_date, weekly_goal FROM profiles;
 
         PRAGMA user_version = 2;
+      `);
+    });
+  }
+
+  if (version < 3) {
+    await db.withTransactionAsync(async () => {
+      await db.execAsync(`
+        CREATE TABLE training_exercises (
+          id TEXT PRIMARY KEY NOT NULL,
+          profile_id TEXT NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+          name TEXT NOT NULL,
+          instructions TEXT NOT NULL DEFAULT '',
+          kind TEXT NOT NULL CHECK (kind IN ('STRENGTH', 'CARDIO'))
+        );
+        CREATE INDEX idx_training_exercises_profile ON training_exercises(profile_id);
+        CREATE TABLE training_programs (
+          id TEXT PRIMARY KEY NOT NULL,
+          profile_id TEXT NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+          name TEXT NOT NULL,
+          items TEXT NOT NULL
+        );
+        CREATE INDEX idx_training_programs_profile ON training_programs(profile_id);
+        CREATE TABLE training_sessions (
+          workout_id TEXT PRIMARY KEY NOT NULL REFERENCES workout_entries(id) ON DELETE CASCADE,
+          name TEXT NOT NULL,
+          notes TEXT NOT NULL,
+          items TEXT NOT NULL
+        );
+        PRAGMA user_version = 3;
+      `);
+    });
+  }
+
+  if (version < 4) {
+    await db.withTransactionAsync(async () => {
+      await db.execAsync(`
+        CREATE TABLE workout_drafts (
+          profile_id TEXT NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+          date TEXT NOT NULL,
+          content TEXT NOT NULL,
+          updated_at TEXT NOT NULL,
+          PRIMARY KEY (profile_id, date)
+        );
+        PRAGMA user_version = 4;
+      `);
+    });
+  }
+
+  if (version < 5) {
+    await db.withTransactionAsync(async () => {
+      await db.execAsync(`
+        ALTER TABLE training_exercises ADD COLUMN muscle_group TEXT;
+        ALTER TABLE training_exercises ADD COLUMN equipment TEXT NOT NULL DEFAULT '[]';
+        CREATE TABLE training_favorites (
+          profile_id TEXT NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+          exercise_id TEXT NOT NULL,
+          PRIMARY KEY (profile_id, exercise_id)
+        );
+        PRAGMA user_version = 5;
+      `);
+    });
+  }
+
+  if (version < 6) {
+    await db.withTransactionAsync(async () => {
+      await db.execAsync(`
+        CREATE TABLE training_weekly_plan (
+          profile_id TEXT NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+          weekday INTEGER NOT NULL CHECK (weekday BETWEEN 0 AND 6 AND weekday = CAST(weekday AS INTEGER)),
+          program_id TEXT REFERENCES training_programs(id) ON DELETE CASCADE,
+          PRIMARY KEY (profile_id, weekday)
+        );
+        CREATE INDEX idx_weekly_plan_program ON training_weekly_plan(program_id);
+        PRAGMA user_version = 6;
+      `);
+    });
+  }
+
+  if (version < 7) {
+    await db.withTransactionAsync(async () => {
+      await db.execAsync(`
+        CREATE TABLE profile_vacations (
+          id TEXT PRIMARY KEY NOT NULL,
+          profile_id TEXT NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+          start_date TEXT NOT NULL,
+          end_date TEXT NOT NULL CHECK (end_date >= start_date)
+        );
+        CREATE INDEX idx_profile_vacations_dates ON profile_vacations(profile_id, start_date);
+        PRAGMA user_version = 7;
       `);
     });
   }

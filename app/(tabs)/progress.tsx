@@ -2,13 +2,15 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 
 import { AppText } from '@/components/AppText';
+import { AppButton } from '@/components/AppButton';
 import { Screen } from '@/components/Screen';
 import { Surface } from '@/components/Surface';
 import { createRepositories } from '@/database/repositories';
+import { createVacationRepository } from '@/database/vacationRepository';
 import { useProfiles } from '@/features/profiles/ProfileContext';
 import { ActivityChart } from '@/features/progress/ActivityChart';
 import { GoalDial } from '@/features/progress/GoalDial';
@@ -21,6 +23,7 @@ import {
   shiftPeriod,
 } from '@/features/progress/statistics';
 import { YearHeatmap } from '@/features/progress/YearHeatmap';
+import { Vacation, vacationDateSet } from '@/features/vacations/vacations';
 import { useI18n } from '@/i18n/I18nContext';
 import { useAppTheme } from '@/theme/theme';
 import { WeeklyGoalChange, WorkoutEntry } from '@/types/domain';
@@ -74,6 +77,7 @@ function formatPeriodLabel(period: ProgressPeriod, anchorDate: string, locale: s
 export default function ProgressScreen() {
   const db = useSQLiteContext();
   const repositories = useMemo(() => createRepositories(db), [db]);
+  const vacationRepository = useMemo(() => createVacationRepository(db), [db]);
   const { selectedProfile } = useProfiles();
   const { colors, radius } = useAppTheme();
   const { locale, t } = useI18n();
@@ -82,7 +86,11 @@ export default function ProgressScreen() {
     profileId: string | null;
     entries: WorkoutEntry[];
     goalHistory: WeeklyGoalChange[];
-  }>({ profileId: null, entries: [], goalHistory: [] });
+    vacations: Vacation[];
+    loadAttempt: number;
+  }>({ profileId: null, entries: [], goalHistory: [], vacations: [], loadAttempt: 0 });
+  const [loadError, setLoadError] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [period, setPeriod] = useState<ProgressPeriod>('week');
   const [anchorDate, setAnchorDate] = useState(today);
   const [showExplanation, setShowExplanation] = useState(false);
@@ -91,23 +99,29 @@ export default function ProgressScreen() {
     if (!selectedProfile) return undefined;
     let cancelled = false;
     const profileId = selectedProfile.id;
+    setLoadError(false);
     void Promise.all([
       repositories.workouts.listForProfile(profileId),
       repositories.weeklyGoals.list(profileId),
-    ]).then(([entries, goalHistory]) => {
-      if (!cancelled) setSnapshot({ profileId, entries, goalHistory });
-    });
+      vacationRepository.list(profileId),
+    ]).then(([entries, goalHistory, vacations]) => {
+      if (!cancelled) setSnapshot({ profileId, entries, goalHistory, vacations, loadAttempt });
+    }).catch(() => { if (!cancelled) setLoadError(true); });
     return () => {
       cancelled = true;
     };
-  }, [repositories, selectedProfile]));
+  }, [loadAttempt, repositories, selectedProfile, vacationRepository]));
 
   if (!selectedProfile) return null;
-  if (snapshot.profileId !== selectedProfile.id) {
+  if (loadError) return <Screen contentContainerStyle={styles.loading}><AppButton label={t('tryAgain')} onPress={() => setLoadAttempt((value) => value + 1)} /></Screen>;
+  if (snapshot.profileId !== selectedProfile.id || snapshot.loadAttempt !== loadAttempt) {
     return <Screen contentContainerStyle={styles.loading}><ActivityIndicator color={colors.primary} /></Screen>;
   }
   const entries = snapshot.entries;
   const goalHistory = snapshot.goalHistory;
+  const bounds = boundsForPeriod(period, anchorDate);
+  const vacationDates = vacationDateSet(snapshot.vacations, bounds.start, bounds.end);
+  const eligibleEntries = entries.filter((entry) => !vacationDates.has(entry.date));
 
   const stats = calculateProgressPeriodStats(
     entries,
@@ -117,7 +131,10 @@ export default function ProgressScreen() {
     anchorDate,
     selectedProfile.trackingStartDate,
     today,
+    vacationDates,
   );
+  const activeStart = stats.activeStart;
+  const excludedDays = activeStart ? [...vacationDates].filter((date) => date >= activeStart).length : 0;
   const previousAnchor = shiftPeriod(period, anchorDate, -1);
   const nextAnchor = shiftPeriod(period, anchorDate, 1);
   const previousBounds = boundsForPeriod(period, previousAnchor);
@@ -197,7 +214,14 @@ export default function ProgressScreen() {
         </Pressable>
       </View>
 
-      {stats.active ? (
+      <AppButton label={t('vacationManage')} icon="sunny-outline" variant="secondary" onPress={() => router.push({ pathname: '/vacations', params: { date: anchorDate } })} />
+
+      {stats.active && stats.totalGoal === 0 ? (
+        <Surface style={styles.card}>
+          <AppText variant="label">{t('vacationEntirePeriod')}</AppText>
+          <ExtraMetric label={t('vacationInPeriod')} value={number(excludedDays)} />
+        </Surface>
+      ) : stats.active ? (
         <Surface style={styles.card}>
           {stats.activeStart && stats.activeStart > stats.periodStart ? (
             <AppText variant="caption" muted>
@@ -224,7 +248,8 @@ export default function ProgressScreen() {
           <Counts stats={stats} />
           <View style={[styles.details, { borderTopColor: colors.border }]}>
             <ExtraMetric label={t('goalRemaining')} value={number(stats.remainingGoal)} />
-            {stats.current ? <ExtraMetric label={t('calendarDaysRemaining')} value={number(stats.remainingCalendarDays)} /> : null}
+            {stats.current ? <ExtraMetric label={t(excludedDays ? 'vacationDaysAvailable' : 'calendarDaysRemaining')} value={number(stats.remainingCalendarDays)} /> : null}
+            {excludedDays > 0 ? <ExtraMetric label={t('vacationInPeriod')} value={number(excludedDays)} /> : null}
             {stats.current ? <ExtraMetric label={t('expectedByToday')} value={number(stats.paceGoal)} /> : null}
             <ExtraMetric label={t('paceStatus')} value={paceText} valueColor={paceColor} />
             {period !== 'week' ? <ExtraMetric label={t('weeklyPace')} value={number(stats.averagePerWeek)} /> : null}
@@ -239,7 +264,8 @@ export default function ProgressScreen() {
 
       {stats.active ? (
         <ActivityChart
-          entries={entries}
+          entries={eligibleEntries}
+          vacationDates={vacationDates}
           period={period}
           periodStart={stats.periodStart}
           periodEnd={stats.periodEnd}
@@ -250,7 +276,8 @@ export default function ProgressScreen() {
 
       {period === 'year' && stats.active ? (
         <YearHeatmap
-          entries={entries.filter((entry) => entry.date.startsWith(stats.periodStart.slice(0, 4)))}
+          entries={eligibleEntries.filter((entry) => entry.date.startsWith(stats.periodStart.slice(0, 4)))}
+          vacationDates={vacationDates}
           year={Number(stats.periodStart.slice(0, 4))}
           trackingStartDate={selectedProfile.trackingStartDate}
         />
@@ -271,6 +298,7 @@ export default function ProgressScreen() {
           <AppText variant="label">{t('progressExplanationTitle')}</AppText>
           <AppText muted>{t('progressExplanation')}</AppText>
           <AppText variant="caption" muted>{t('categoryNote')}</AppText>
+          <AppText variant="caption" muted>{t('vacationEffect')}</AppText>
         </Surface>
       ) : null}
     </Screen>

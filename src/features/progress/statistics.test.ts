@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { WeeklyGoalChange, WorkoutEntry, WorkoutType } from '@/types/domain';
+import { vacationDateSet } from '@/features/vacations/vacations';
 import {
   boundsForPeriod,
   calculateProgressPeriodStats,
@@ -20,6 +21,24 @@ function goal(effectiveFrom: string, weeklyGoal: number): WeeklyGoalChange {
 }
 
 describe('workout statistics', () => {
+  it('excludes a seven-day vacation from week, month and year totals and preserves the workout records', () => {
+    const vacation = vacationDateSet([{ startDate: '2026-08-10', endDate: '2026-08-16' }], '2026-01-01', '2026-12-31');
+    const logs = [workout('2026-08-12', 'STRENGTH_CARDIO'), workout('2026-08-17', 'CARDIO')];
+    const stats = (period: 'week' | 'month' | 'year') => calculateProgressPeriodStats(logs, 7, [], period, '2026-08-12', '2026-01-01', '2026-08-20', vacation);
+    expect(stats('week')).toMatchObject({ active: true, totalGoal: 0, paceGoal: 0, workoutDays: 0, averagePerWeek: 0, paceDifference: 0 });
+    expect(stats('month')).toMatchObject({ totalGoal: 24, paceGoal: 13, workoutDays: 1, strengthDays: 0, cardioDays: 1, remainingGoal: 23 });
+    expect(stats('year')).toMatchObject({ totalGoal: 358, paceGoal: 225, workoutDays: 1 });
+    expect(logs).toHaveLength(2);
+  });
+
+  it('applies future vacation only to the full target and remaining days, using each day’s historical goal', () => {
+    const dates = vacationDateSet([{ startDate: '2026-08-15', endDate: '2026-08-24' }], '2026-08-10', '2026-08-16');
+    const stats = calculateProgressPeriodStats(
+      [workout('2026-08-12', 'STRENGTH')], 7, [goal('2026-01-01', 3), goal('2026-08-14', 7)],
+      'week', '2026-08-13', '2026-01-01', '2026-08-13', dates,
+    );
+    expect(stats).toMatchObject({ totalGoal: 3, paceGoal: 2, remainingCalendarDays: 1, workoutDays: 1, paceDifference: -1 });
+  });
   const entries = [
     workout('2026-08-10', 'STRENGTH'),
     workout('2026-08-11', 'CARDIO'),

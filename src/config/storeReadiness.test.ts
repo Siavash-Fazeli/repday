@@ -40,19 +40,22 @@ type EasConfig = {
     };
     production: { autoIncrement: boolean };
   };
-  submit: { production: { android: { releaseStatus: string } } };
+  submit: { production: { ios: { ascAppId: string }; android: { releaseStatus: string } } };
 };
 
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const readJson = <T>(fileName: string): T => JSON.parse(readFileSync(resolve(projectRoot, fileName), 'utf8')) as T;
 const appConfig = readJson<AppConfig>('app.json');
 const easConfig = readJson<EasConfig>('eas.json');
+const packageConfig = readJson<{ version: string }>('package.json');
 
 describe('store release configuration', () => {
-  it('locks the identifiers and initial build versions', () => {
-    expect(appConfig.expo.version).toBe('1.0.0');
+  it('keeps the release version in sync and preserves the store identifiers', () => {
+    expect(appConfig.expo.version).toMatch(/^\d+\.\d+\.\d+$/);
+    expect(appConfig.expo.version).toBe(packageConfig.version);
     expect(appConfig.expo.ios.bundleIdentifier).toBe('com.fazelistudio.repday');
     expect(appConfig.expo.android.package).toBe('com.fazelistudio.repday');
+    expect(easConfig.submit.production.ios.ascAppId).toBe('6801912115');
     expect(appConfig.expo.ios.buildNumber).toBe('1');
     expect(appConfig.expo.android.versionCode).toBe(1);
     expect(easConfig.cli.appVersionSource).toBe('remote');

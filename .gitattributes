@@ -1,0 +1,3 @@
+# Source archives omit release documentation and store listing artwork.
+/docs export-ignore
+/assets/store export-ignore

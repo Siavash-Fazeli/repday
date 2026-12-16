@@ -42,9 +42,5 @@ This policy may be updated when RepDay's features or data practices change. The 
 
 ## Contact
 
-- Developer: Siavash Fazeli
-- Location: Mollet del Vallès, Barcelona, Spain
-- Email: [sia.fazeli@gmail.com](mailto:sia.fazeli@gmail.com)
-
 - Public policy: <https://siavash-fazeli.github.io/repday-site/privacy/?lang=en>
 - Support: <https://siavash-fazeli.github.io/repday-site/support/?lang=en>
